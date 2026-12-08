@@ -181,6 +181,10 @@ export function StaffConsole({
         .map((row) => row.id),
     );
     const count = archivableIds.size;
+    if (count === 0) {
+      setArchiveConfirmOpen(false);
+      return;
+    }
     setArchiveConfirmed(true);
     setQueueRows((prev) =>
       prev.map((row) => (archivableIds.has(row.id) ? { ...row, status: "archived" } : row)),
@@ -253,7 +257,7 @@ export function StaffConsole({
         }
         sidebar={
           <Nav.Root aria-label={t.navLabel}>
-            <Nav.Group label={t.navLabel}>
+            <Nav.Group label={t.navGroupLabel}>
               {(["queue", "settings", "onboarding"] as const).map((key) => (
                 <Nav.Item key={key}>
                   <Nav.Link
@@ -310,8 +314,11 @@ export function StaffConsole({
                 selectedKeys={visibleSelectedKeys}
                 onSelectedKeysChange={setSelectedKeys}
                 pageSize={4}
-                bulkActions={(keys) =>
-                  keys.length > 0 ? (
+                bulkActions={(keys) => {
+                  const hasArchivable = filteredRows.some(
+                    (row) => keys.includes(row.id) && row.status !== "archived",
+                  );
+                  return hasArchivable ? (
                     <Button.Root
                       ref={archiveTriggerRef}
                       type="button"
@@ -323,8 +330,8 @@ export function StaffConsole({
                     >
                       {t.archiveSelected}
                     </Button.Root>
-                  ) : null
-                }
+                  ) : null;
+                }}
                 emptyState={
                   hasActiveFilters ? (
                     <EmptyState

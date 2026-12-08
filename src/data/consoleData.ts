@@ -1,4 +1,4 @@
-import type { GiwaStatus } from "@tounsoo/giwa";
+import type { GiwaLocale, GiwaStatus } from "@tounsoo/giwa";
 
 export interface QueueRow {
   readonly id: string;
@@ -11,6 +11,7 @@ export interface QueueRow {
 export interface ConsoleLocaleStrings {
   readonly brand: string;
   readonly navLabel: string;
+  readonly navGroupLabel: string;
   readonly sections: {
     readonly queue: string;
     readonly settings: string;
@@ -136,10 +137,11 @@ export const INITIAL_QUEUE: readonly QueueRow[] = [
   },
 ];
 
-export const CONSOLE_COPY: Readonly<Record<"en" | "ko", ConsoleLocaleStrings>> = {
+export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = {
   en: {
     brand: "Staff Console",
-    navLabel: "Console sections",
+    navLabel: "Console navigation",
+    navGroupLabel: "Workspaces",
     sections: {
       queue: "Translation Queue",
       settings: "Glossary & Settings",
@@ -231,7 +233,8 @@ export const CONSOLE_COPY: Readonly<Record<"en" | "ko", ConsoleLocaleStrings>> =
   },
   ko: {
     brand: "스태프 콘솔",
-    navLabel: "콘솔 메뉴",
+    navLabel: "콘솔 내비게이션",
+    navGroupLabel: "작업 영역",
     sections: {
       queue: "번역 대기열",
       settings: "용어집 및 설정",

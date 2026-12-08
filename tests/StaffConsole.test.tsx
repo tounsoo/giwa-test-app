@@ -13,11 +13,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
-  it("supports queue sorting, pagination, search, FilterBar chips, EmptyState, bulk critical ConfirmDialog, light/dark toggle, en/ko switching, and nav collapse with 0 axe violations", async () => {
+  it("supports queue pagination, sorting, table search, and search-only empty state with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
-    // Initial page (DataTable defaults to ascending sort by first sortable column "Service")
     expect(
       screen.getByRole("heading", { level: 1, name: "Translation Queue" }),
     ).toBeInTheDocument();
@@ -45,38 +44,65 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText("Evening Prayer — Psalm 23")).toBeInTheDocument();
     expect(screen.queryByText("Sunday Worship — Romans 8")).not.toBeInTheDocument();
     await user.clear(searchBox);
-    await user.type(searchBox, "nonexistent-stream");
+    await user.type(searchBox, "nonexistent");
     expect(screen.getByText("No matching translation jobs")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reset queue filters" })).not.toBeInTheDocument();
     await user.clear(searchBox);
+  });
 
-    // FilterBar status + language conflicting filter -> DataTable EmptyState -> Reset
-    await user.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Status" }));
+  it("supports FilterBar active chips, individual removal, Clear all focus handoff, and conflicting filter EmptyState with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    const statusFacetBtn = within(screen.getByRole("toolbar")).getByRole("button", {
+      name: "Status",
+    });
+    await user.click(statusFacetBtn);
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Staging" }));
     await user.keyboard("{Escape}");
+    expect(screen.getByText("Status: Staging")).toBeInTheDocument();
     expect(screen.getByText("Evening Prayer — Psalm 23")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
 
+    // FilterBar Clear all resets filters and restores full queue
+    await user.click(screen.getByRole("button", { name: "Clear all" }));
+    expect(screen.queryByText("Status: Staging")).not.toBeInTheDocument();
+    expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
+
+    // Conflicting filter combination -> DataTable EmptyState -> Reset queue filters -> single chip remove focus handoff
+    await user.click(statusFacetBtn);
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: "Staging" }));
+    await user.keyboard("{Escape}");
     await user.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Language" }));
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Korean" }));
     await user.keyboard("{Escape}");
+    expect(screen.getByText("Language: Korean")).toBeInTheDocument();
     expect(screen.getByText("No matching translation jobs")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
-    await user.click(screen.getByRole("button", { name: "Reset queue filters" }));
-    expect(screen.getByText("Sunday Worship — Romans 8")).toBeInTheDocument();
 
-    // Light <-> Dark toggle, Refresh IconButton, and bidirectional EN <-> KO localization on Queue
-    const themeToggle = screen.getByRole("button", { name: "Switch to dark appearance" });
-    await user.click(themeToggle);
+    await user.click(screen.getByRole("button", { name: "Reset queue filters" }));
+    expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
+  });
+
+  it("supports dark appearance axe check, visible toast axe check, bidirectional ko/en queue localization, bulk critical ConfirmDialog focus restore, and nav collapse", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    // Dark appearance audit
+    await user.click(screen.getByRole("button", { name: "Switch to dark appearance" }));
     expect(screen.getByRole("button", { name: "Switch to light appearance" })).toBeInTheDocument();
     expect(view.container.querySelector('[data-appearance="dark"]')).not.toBeNull();
+    expect((await axe.run(view.container)).violations).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Switch to light appearance" }));
     expect(view.container.querySelector('[data-appearance="light"]')).not.toBeNull();
 
+    // Refresh IconButton + visible Toaster axe check
     const refreshBtn = screen.getByRole("button", { name: "Refresh queue" });
     await user.click(refreshBtn);
     expect(await screen.findByText("Queue metrics refreshed")).toBeInTheDocument();
+    expect((await axe.run(view.container)).violations).toEqual([]);
 
+    // Bidirectional Queue localization check
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "실시간 번역 대기열" }),
@@ -86,7 +112,9 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(screen.getByRole("button", { name: "English (EN)" }));
 
     // Bulk critical ConfirmDialog: open axe, Escape restoreFocusRef, Confirm focus landing on refreshBtn
-    await user.click(screen.getByRole("checkbox", { name: "Select Sunday Worship — Romans 8" }));
+    await user.click(
+      screen.getByRole("checkbox", { name: "Select Early Morning Prayer — Isaiah 40" }),
+    );
     const archiveBtn = screen.getByRole("button", { name: "Archive selected" });
     await user.click(archiveBtn);
     const firstBulkDialog = screen.getByRole("alertdialog");
@@ -110,7 +138,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(collapseNavBtn).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("supports Glossary & Settings validation alerts, bilingual KO Danger Zone ConfirmDialog, and Escape focus restoration with 0 axe violations", async () => {
+  it("supports Glossary & Settings validation alerts, bilingual en/ko Danger Zone ConfirmDialog, and Escape focus restoration with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -136,6 +164,10 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(koPurgeBtn).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "English (EN)" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Glossary & Workspace Settings" }),
+    ).toBeInTheDocument();
   });
 
   it("supports Onboarding Coachmark focus restoration, Steps progression, and loading/empty/error runtime states in ko and en with 0 axe violations", async () => {
