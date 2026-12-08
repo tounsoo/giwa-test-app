@@ -82,7 +82,6 @@ export interface ConsoleLocaleStrings {
   readonly modeEmpty: string;
   readonly readyBody: string;
   readonly loadingAria: string;
-  readonly loadingBody: string;
   readonly errorTitle: string;
   readonly errorBody: string;
   readonly retryAction: string;
@@ -90,6 +89,41 @@ export interface ConsoleLocaleStrings {
   readonly noRelayTitle: string;
   readonly noRelayDesc: string;
   readonly restoreRelay: string;
+  readonly commandTrigger: string;
+  readonly cmdQueue: string;
+  readonly cmdSettings: string;
+  readonly cmdOnboarding: string;
+  readonly cmdNewJob: string;
+  readonly cmdToggleLocale: string;
+  readonly cmdToggleTheme: string;
+  readonly cmdGroupNav: string;
+  readonly cmdGroupActions: string;
+  readonly bannerTitle: string;
+  readonly bannerDesc: string;
+  readonly bannerAction: string;
+  readonly newJobButton: string;
+  readonly newJobDialogTitle: string;
+  readonly newJobDialogDesc: string;
+  readonly newJobTitleLabel: string;
+  readonly newJobRequiredError: string;
+  readonly newJobSubmit: string;
+  readonly newJobCreatedToast: (title: string) => string;
+  readonly colActions: string;
+  readonly rowActions: (title: string) => string;
+  readonly inspectAction: string;
+  readonly archiveRowAction: string;
+  readonly inspectSheetDesc: string;
+  readonly inspectCloseBtn: string;
+  readonly reviewerLabel: string;
+  readonly reviewerOptions: readonly { readonly value: string; readonly label: string }[];
+  readonly uploadLabel: string;
+  readonly uploadDesc: string;
+  readonly faqHeading: string;
+  readonly faqItems: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly content: string;
+  }[];
 }
 
 export const INITIAL_QUEUE: readonly QueueRow[] = [
@@ -222,7 +256,6 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     modeEmpty: "Empty",
     readyBody: "All primary caption relays are connected with zero packet loss.",
     loadingAria: "Checking caption relay status...",
-    loadingBody: "Synchronizing active room telemetry...",
     errorTitle: "Caption relay offline",
     errorBody: "Primary encoder heartbeat timed out. Retry relay handshake.",
     retryAction: "Retry handshake",
@@ -230,6 +263,53 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     noRelayTitle: "No active relays",
     noRelayDesc: "Start a service relay or restore default room monitoring.",
     restoreRelay: "Restore monitoring",
+    commandTrigger: "Commands",
+    cmdQueue: "Go to Translation Queue",
+    cmdSettings: "Go to Glossary & Settings",
+    cmdOnboarding: "Go to Onboarding & States",
+    cmdNewJob: "New translation job",
+    cmdToggleLocale: "Switch language (EN / KO)",
+    cmdToggleTheme: "Toggle dark / light appearance",
+    cmdGroupNav: "Navigation",
+    cmdGroupActions: "Actions",
+    bannerTitle: "Sunday morning caption relay synced",
+    bannerDesc: "Low-latency WebRTC backup relay is armed for main and youth rooms.",
+    bannerAction: "Open telemetry check",
+    newJobButton: "New job",
+    newJobDialogTitle: "New translation job",
+    newJobDialogDesc: "Queue a sermon stream or rehearsal script for captioning.",
+    newJobTitleLabel: "Service title",
+    newJobRequiredError: "Enter a service title before adding to the queue.",
+    newJobSubmit: "Add to queue",
+    newJobCreatedToast: (title: string) => `Added "${title}" to queue`,
+    colActions: "Actions",
+    rowActions: (title: string) => `Actions for ${title}`,
+    inspectAction: "Inspect details",
+    archiveRowAction: "Archive job",
+    inspectSheetDesc: "Live stream metadata and caption booth routing.",
+    inspectCloseBtn: "Done",
+    reviewerLabel: "Lead reviewer",
+    reviewerOptions: [
+      { value: "minji", label: "Minji Park" },
+      { value: "daniel", label: "Daniel Kim" },
+      { value: "hana", label: "Hana Lee" },
+    ],
+    uploadLabel: "Import glossary batch",
+    uploadDesc: "Drop up to 3 UTF-8 text or CSV glossary packs (max 4 KB each).",
+    faqHeading: "Broadcast Review Policies",
+    faqItems: [
+      {
+        id: "faq-review",
+        title: "When does auto-publish run?",
+        content:
+          "Approved theological terms publish immediately when strict pastoral guard is off.",
+      },
+      {
+        id: "faq-archive",
+        title: "How long are archived caption logs retained?",
+        content: "Archived service streams remain queryable for 90 days in campus booth backups.",
+      },
+    ],
   },
   ko: {
     brand: "스태프 콘솔",
@@ -315,7 +395,6 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     modeEmpty: "빈 상태",
     readyBody: "모든 기본 자막 중계기가 손실 없이 정상 연결되어 있습니다.",
     loadingAria: "자막 중계기 상태를 확인하는 중...",
-    loadingBody: "예배실 연결 상태를 동기화하고 있습니다...",
     errorTitle: "자막 중계기 연결 끊김",
     errorBody: "기본 인코더 응답 시간이 초과되었습니다. 중계 연결을 다시 시도하세요.",
     retryAction: "연결 재시도",
@@ -323,5 +402,51 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     noRelayTitle: "활성 중계기 없음",
     noRelayDesc: "새 서비스 중계기를 시작하거나 기본 모니터링을 복원하세요.",
     restoreRelay: "모니터링 복원",
+    commandTrigger: "명령 실행",
+    cmdQueue: "번역 대기열로 이동",
+    cmdSettings: "용어집 및 설정으로 이동",
+    cmdOnboarding: "온보딩과 상태 보기로 이동",
+    cmdNewJob: "새 번역 작업 추가",
+    cmdToggleLocale: "언어 전환 (KO / EN)",
+    cmdToggleTheme: "다크 / 라이트 모드 전환",
+    cmdGroupNav: "탐색",
+    cmdGroupActions: "작업",
+    bannerTitle: "주일 오전 자막 중계기가 동기화되었습니다",
+    bannerDesc: "본당 및 청년부실의 저지연 WebRTC 백업 중계가 대기 상태입니다.",
+    bannerAction: "상태 점검 보기",
+    newJobButton: "새 작업",
+    newJobDialogTitle: "새 번역 작업 등록",
+    newJobDialogDesc: "자막 송출 대기열에 새 예배 스트림이나 리허설 원고를 추가합니다.",
+    newJobTitleLabel: "예배 제목",
+    newJobRequiredError: "대기열에 추가하기 전에 예배 제목을 입력하세요.",
+    newJobSubmit: "대기열에 추가",
+    newJobCreatedToast: (title: string) => `"${title}" 작업을 대기열에 추가했습니다`,
+    colActions: "작업",
+    rowActions: (title: string) => `${title} 작업 메뉴`,
+    inspectAction: "상세 정보 보기",
+    archiveRowAction: "작업 보관",
+    inspectSheetDesc: "실시간 자막 스트림 정보와 방송실 라우팅을 확인합니다.",
+    inspectCloseBtn: "완료",
+    reviewerLabel: "담당 검수자",
+    reviewerOptions: [
+      { value: "minji", label: "박민지 (Minji)" },
+      { value: "daniel", label: "김다니엘 (Daniel)" },
+      { value: "hana", label: "이하늬 (Hana)" },
+    ],
+    uploadLabel: "용어집 일괄 업로드",
+    uploadDesc: "UTF-8 텍스트 또는 CSV 용어집 파일을 최대 3개(개당 4 KB 이하)까지 업로드하세요.",
+    faqHeading: "송출 및 검수 운영 정책",
+    faqItems: [
+      {
+        id: "faq-review",
+        title: "자동 게시는 언제 적용되나요?",
+        content: "목회팀 승인 필수가 꺼져 있으면 검수 완료 용어가 즉시 방송실에 반영됩니다.",
+      },
+      {
+        id: "faq-archive",
+        title: "보관된 자막 기록은 얼마나 유지되나요?",
+        content: "보관 처리된 예배 자막 스트림은 캠퍼스 백업에 90일간 보관됩니다.",
+      },
+    ],
   },
 };
