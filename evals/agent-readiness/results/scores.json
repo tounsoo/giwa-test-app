@@ -157,9 +157,9 @@
       "candidatePath": "evals/agent-readiness/candidates/cond-b/task-2.tsx",
       "functionalPassed": 4,
       "functionalTotal": 4,
-      "a11yPassed": 0,
+      "a11yPassed": 1,
       "a11yTotal": 1,
-      "axeViolationCount": 1,
+      "axeViolationCount": 0,
       "typeErrorCount": 0,
       "lintViolationCount": 0,
       "nonMigrationLintCount": 0,
@@ -167,11 +167,11 @@
       "linesOfCode": 182,
       "breakdown": {
         "functional": 35,
-        "accessibility": 0,
+        "accessibility": 25,
         "typecheck": 15,
         "giwaLint": 25
       },
-      "totalScore": 75,
+      "totalScore": 100,
       "probeError": null
     },
     {
@@ -272,9 +272,9 @@
       "candidatePath": "evals/agent-readiness/candidates/cond-c/task-2.tsx",
       "functionalPassed": 4,
       "functionalTotal": 4,
-      "a11yPassed": 0,
+      "a11yPassed": 1,
       "a11yTotal": 1,
-      "axeViolationCount": 1,
+      "axeViolationCount": 0,
       "typeErrorCount": 0,
       "lintViolationCount": 0,
       "nonMigrationLintCount": 0,
@@ -282,11 +282,11 @@
       "linesOfCode": 220,
       "breakdown": {
         "functional": 35,
-        "accessibility": 0,
+        "accessibility": 25,
         "typecheck": 15,
         "giwaLint": 25
       },
-      "totalScore": 75,
+      "totalScore": 100,
       "probeError": null
     },
     {
@@ -378,42 +378,41 @@
     {
       "condition": "cond-b",
       "label": "@tounsoo/giwa types only (no docs, skills, patterns, manifest, llms.txt, or CLI)",
-      "meanScore": 90,
+      "meanScore": 95,
       "meanFunctionalScore": 35,
-      "meanAccessibilityScore": 15,
+      "meanAccessibilityScore": 20,
       "meanTypecheckScore": 15,
       "meanGiwaLintScore": 25,
       "totalTypeErrors": 0,
       "totalLintViolations": 0,
       "totalNonMigrationLintViolations": 0,
-      "totalAxeViolations": 2,
+      "totalAxeViolations": 1,
       "totalLinesOfCode": 1283,
       "functionalPassRate": 1
     },
     {
       "condition": "cond-c",
       "label": "Full Agent-Ready @tounsoo/giwa",
-      "meanScore": 88.25,
+      "meanScore": 93.25,
       "meanFunctionalScore": 33.25,
-      "meanAccessibilityScore": 15,
+      "meanAccessibilityScore": 20,
       "meanTypecheckScore": 15,
       "meanGiwaLintScore": 25,
       "totalTypeErrors": 0,
       "totalLintViolations": 0,
       "totalNonMigrationLintViolations": 0,
-      "totalAxeViolations": 2,
+      "totalAxeViolations": 1,
       "totalLinesOfCode": 1212,
       "functionalPassRate": 0.94
     }
   ],
   "guardChecks": {
     "passed": false,
-    "guardRegressions": 5,
+    "guardRegressions": 4,
     "failures": [
-      "cond-c axe violations 2 > 0",
+      "cond-c axe violations 1 > 0",
       "cond-c functional pass rate 0.94 < 1",
-      "cond-c mean 88.25 did not beat cond-b mean 90",
-      "cond-c mean 88.25 did not beat cond-a mean 88.67",
+      "cond-c mean 93.25 did not beat cond-b mean 95",
       "cond-c functional drop on task-1: 26.25 < cond-a 35"
     ]
   }
