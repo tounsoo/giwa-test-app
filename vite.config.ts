@@ -5,14 +5,14 @@ export default defineConfig({
   lint: {
     jsPlugins: [...giwaLint.jsPlugins],
     rules: { ...giwaLint.rules },
-    ignorePatterns: ["dist/**", "vendor/**"],
+    ignorePatterns: ["dist/**", "vendor/**", "evals/agent-readiness/candidates/**"],
     options: {
       typeAware: true,
       typeCheck: true,
     },
   },
   fmt: {
-    ignorePatterns: ["dist/**", "vendor/**"],
+    ignorePatterns: ["dist/**", "vendor/**", "evals/agent-readiness/candidates/**"],
   },
   test: {
     environment: "jsdom",

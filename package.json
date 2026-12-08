@@ -12,7 +12,9 @@
     "test": "vp test",
     "lint:giwa": "giwa lint src",
     "doctor": "giwa doctor --json",
-    "adopt": "giwa adopt src --format md"
+    "adopt": "giwa adopt src --format md",
+    "eval:verify": "node --experimental-strip-types --no-warnings evals/agent-readiness/judge.ts --verify-results",
+    "eval:gate": "node --experimental-strip-types --no-warnings evals/agent-readiness/judge.ts --verify-results --assert-guards"
   },
   "dependencies": {
     "@tounsoo/giwa": "file:./vendor/tounsoo-giwa-0.0.1.tgz",

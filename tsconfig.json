@@ -16,6 +16,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "vite.config.ts"],
-  "exclude": ["dist", "node_modules"]
+  "include": ["src", "tests", "vite.config.ts", "evals/agent-readiness"],
+  "exclude": ["dist", "node_modules", "evals/agent-readiness/candidates"]
 }

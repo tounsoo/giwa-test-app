@@ -21,4 +21,5 @@ jobs:
       - run: pnpm exec vp check --deny-warnings
       - run: pnpm exec vp build
       - run: pnpm exec vp test
+      - run: pnpm run eval:verify
       - run: pnpm exec giwa adopt src --format md
