@@ -341,6 +341,59 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
   });
 
+  it("resets FormDialog native constraint validation state on Cancel and Escape after empty required submit", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    const newJobBtn = screen.getByRole("button", { name: "New job" });
+    await user.click(newJobBtn);
+    const firstDialog = await screen.findByRole("dialog", { name: "New translation job" });
+    const firstInput = within(firstDialog).getByLabelText("Service title");
+    expect(firstInput).toHaveValue("");
+
+    await user.click(within(firstDialog).getByRole("button", { name: "Add to queue" }));
+    expect(firstInput).toHaveAttribute("aria-invalid", "true");
+    expect(within(firstDialog).getByRole("link", { name: /Service title/i })).toBeInTheDocument();
+
+    await user.click(within(firstDialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "New translation job" })).not.toBeInTheDocument();
+    });
+    expect(newJobBtn).toHaveFocus();
+
+    await user.click(newJobBtn);
+    const reopenedDialog = await screen.findByRole("dialog", { name: "New translation job" });
+    const reopenedInput = within(reopenedDialog).getByLabelText("Service title");
+    expect(reopenedInput).toHaveValue("");
+    await waitFor(() => expect(reopenedInput).not.toHaveAttribute("aria-invalid", "true"));
+    expect(
+      within(reopenedDialog).queryByRole("link", { name: /Service title/i }),
+    ).not.toBeInTheDocument();
+    expect(within(reopenedDialog).queryByRole("alert")).not.toBeInTheDocument();
+
+    await user.click(within(reopenedDialog).getByRole("button", { name: "Add to queue" }));
+    expect(reopenedInput).toHaveAttribute("aria-invalid", "true");
+    expect(
+      within(reopenedDialog).getByRole("link", { name: /Service title/i }),
+    ).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "New translation job" })).not.toBeInTheDocument();
+    });
+    expect(newJobBtn).toHaveFocus();
+
+    await user.click(newJobBtn);
+    const finalDialog = await screen.findByRole("dialog", { name: "New translation job" });
+    const finalInput = within(finalDialog).getByLabelText("Service title");
+    expect(finalInput).toHaveValue("");
+    await waitFor(() => expect(finalInput).not.toHaveAttribute("aria-invalid", "true"));
+    expect(
+      within(finalDialog).queryByRole("link", { name: /Service title/i }),
+    ).not.toBeInTheDocument();
+    expect((await axe.run(view.container)).violations).toEqual([]);
+  });
+
   it("supports ActionMenu inspect details, ResponsiveSheet body, and Done/Escape focus restoration with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
