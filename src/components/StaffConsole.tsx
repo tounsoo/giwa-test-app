@@ -1,7 +1,6 @@
 import {
   Accordion,
   ActionMenu,
-  Alert,
   AppShell,
   Banner,
   Button,
@@ -13,7 +12,6 @@ import {
   DataTable,
   EmptyState,
   ErrorState,
-  Field,
   FileUpload,
   FilterBar,
   Form,
@@ -27,11 +25,13 @@ import {
   Nav,
   PageHeader,
   ResponsiveSheet,
+  Select,
   Stack,
   StatusBadge,
   Steps,
   Switch,
   Text,
+  TextInput,
   Toaster,
   createGiwaToaster,
   type Appearance,
@@ -438,12 +438,8 @@ export function StaffConsole({
         headerActions={
           <div className="staff-console-toolbar">
             <StatusBadge status={runtimeMode === "error" ? "blocked" : "live"} />
-            <Button.Root type="button" variant="secondary" onClick={() => setPaletteOpen(true)}>
-              {t.commandTrigger}
-            </Button.Root>
-            <Button.Root type="button" variant="secondary" onClick={handleToggleLocale}>
-              {t.localeToggle}
-            </Button.Root>
+            <Button onClick={() => setPaletteOpen(true)}>{t.commandTrigger}</Button>
+            <Button onClick={handleToggleLocale}>{t.localeToggle}</Button>
             <IconButton
               aria-label={appearance === "light" ? t.themeToDark : t.themeToLight}
               icon={<AppearanceGlyph appearance={appearance} />}
@@ -453,24 +449,22 @@ export function StaffConsole({
           </div>
         }
         sidebar={
-          <Nav.Root aria-label={t.navLabel}>
-            <Nav.Group label={t.navGroupLabel}>
-              {(["queue", "settings", "onboarding"] as const).map((key) => (
-                <Nav.Item key={key}>
-                  <Nav.Link
-                    href={`#${key}`}
-                    aria-current={section === key ? "page" : undefined}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      setSection(key);
-                    }}
-                  >
-                    {t.sections[key]}
-                  </Nav.Link>
-                </Nav.Item>
-              ))}
-            </Nav.Group>
-          </Nav.Root>
+          <Nav
+            aria-label={t.navLabel}
+            groups={[
+              {
+                id: "workspaces",
+                label: t.navGroupLabel,
+                items: (["queue", "settings", "onboarding"] as const).map((key) => ({
+                  id: key,
+                  label: t.sections[key],
+                  href: `#${key}`,
+                  current: section === key,
+                  onSelect: () => setSection(key),
+                })),
+              },
+            ]}
+          />
         }
       >
         <div className="staff-console-main">
@@ -482,14 +476,13 @@ export function StaffConsole({
                 description={t.queueHeaderDesc}
                 actions={
                   <div className="staff-console-toolbar">
-                    <Button.Root
+                    <Button
                       ref={newJobButtonRef}
-                      type="button"
                       variant="primary"
                       onClick={() => setNewJobOpen(true)}
                     >
                       {t.newJobButton}
-                    </Button.Root>
+                    </Button>
                     <IconButton
                       ref={refreshQueueButtonRef}
                       aria-label={t.refreshQueue}
@@ -509,13 +502,7 @@ export function StaffConsole({
                   dismissible
                   onDismiss={() => setBannerDismissed(true)}
                   action={
-                    <Button.Root
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setSection("onboarding")}
-                    >
-                      {t.bannerAction}
-                    </Button.Root>
+                    <Button onClick={() => setSection("onboarding")}>{t.bannerAction}</Button>
                   }
                 />
               ) : null}
@@ -545,9 +532,8 @@ export function StaffConsole({
                     (row) => keys.includes(row.id) && row.status !== "archived",
                   );
                   return hasArchivable ? (
-                    <Button.Root
+                    <Button
                       ref={archiveTriggerRef}
-                      type="button"
                       variant="critical"
                       onClick={() => {
                         setArchiveConfirmed(false);
@@ -555,7 +541,7 @@ export function StaffConsole({
                       }}
                     >
                       {t.archiveSelected}
-                    </Button.Root>
+                    </Button>
                   ) : null;
                 }}
                 emptyState={
@@ -565,13 +551,7 @@ export function StaffConsole({
                       title={t.emptyQueueTitle}
                       description={t.emptyQueueDesc}
                       action={
-                        <Button.Root
-                          type="button"
-                          variant="secondary"
-                          onClick={() => handleFiltersChange({})}
-                        >
-                          {t.emptyQueueReset}
-                        </Button.Root>
+                        <Button onClick={() => handleFiltersChange({})}>{t.emptyQueueReset}</Button>
                       }
                     />
                   ) : (
@@ -611,7 +591,7 @@ export function StaffConsole({
                   autoError
                   id="console-new-job-title"
                 >
-                  <Field.TextInput
+                  <TextInput
                     value={newJobTitle}
                     onValueChange={(nextValue) => {
                       setNewJobTitle(nextValue);
@@ -631,17 +611,13 @@ export function StaffConsole({
                 title={inspectedRow?.title ?? t.inspectAction}
                 description={t.inspectSheetDesc}
                 footer={
-                  <Button.Root
-                    type="button"
-                    variant="primary"
-                    onClick={() => setInspectOpen(false)}
-                  >
+                  <Button variant="primary" onClick={() => setInspectOpen(false)}>
                     {t.inspectCloseBtn}
-                  </Button.Root>
+                  </Button>
                 }
               >
                 {inspectedRow ? (
-                  <Stack.Root gap="condensed">
+                  <Stack gap="condensed">
                     <Text textRole="body">{`${t.colLang}: ${inspectedLangLabel}`}</Text>
                     <div>
                       <StatusBadge status={inspectedRow.status} />
@@ -649,7 +625,7 @@ export function StaffConsole({
                     <Text textRole="body">
                       {`${t.colWords}: ${inspectedRow.wordCount.toLocaleString(locale === "ko" ? "ko-KR" : "en-US")}`}
                     </Text>
-                  </Stack.Root>
+                  </Stack>
                 ) : null}
               </ResponsiveSheet>
             </>
@@ -663,26 +639,31 @@ export function StaffConsole({
                 description={t.settingsHeaderDesc}
               />
 
-              <Form.Root onSubmit={handleSaveSettings}>
-                <Stack.Root gap="normal">
+              <Form onSubmit={handleSaveSettings}>
+                <Stack gap="normal">
                   {termError ? (
-                    <Alert.Root tone="critical">
-                      <Alert.Title>{t.validationTitle}</Alert.Title>
-                      <Alert.Description>{t.validationBody}</Alert.Description>
-                    </Alert.Root>
+                    <Banner
+                      tone="critical"
+                      title={t.validationTitle}
+                      description={t.validationBody}
+                    />
                   ) : null}
 
                   <FormSection legend={t.termLegend} description={t.termLegendDesc}>
                     <FormField label={t.termLabel} error={termError} id="console-term-phrase">
-                      <Field.TextInput value={termPhrase} onValueChange={setTermPhrase} />
+                      <TextInput value={termPhrase} onValueChange={setTermPhrase} />
                     </FormField>
 
                     <FormField label={t.targetLangLabel} id="console-target-lang">
-                      <Field.Select value={targetLang} onValueChange={setTargetLang}>
-                        <option value="ko">Korean (한국어)</option>
-                        <option value="en">English</option>
-                        <option value="es">Spanish (Español)</option>
-                      </Field.Select>
+                      <Select
+                        value={targetLang}
+                        onValueChange={setTargetLang}
+                        options={[
+                          { value: "ko", label: "Korean (한국어)" },
+                          { value: "en", label: "English" },
+                          { value: "es", label: "Spanish (Español)" },
+                        ]}
+                      />
                     </FormField>
 
                     <Combobox
@@ -717,89 +698,68 @@ export function StaffConsole({
                   </FormSection>
 
                   <FormSection legend={t.automationLegend} description={t.automationDesc}>
-                    <Stack.Root gap="condensed">
-                      <Switch.Root checked={autoPublish} onCheckedChange={setAutoPublish}>
+                    <Stack gap="condensed">
+                      <Switch checked={autoPublish} onCheckedChange={setAutoPublish}>
                         {t.autoPublishLabel}
-                      </Switch.Root>
-                      <Switch.Root checked={strictGuard} onCheckedChange={setStrictGuard}>
+                      </Switch>
+                      <Switch checked={strictGuard} onCheckedChange={setStrictGuard}>
                         {t.strictGuardLabel}
-                      </Switch.Root>
-                    </Stack.Root>
+                      </Switch>
+                    </Stack>
                   </FormSection>
 
                   <FormActions
                     align="between"
-                    secondary={
-                      <Button.Root type="button" variant="secondary" onClick={handleResetSettings}>
-                        {t.resetForm}
-                      </Button.Root>
-                    }
+                    secondary={<Button onClick={handleResetSettings}>{t.resetForm}</Button>}
                     primary={
-                      <Button.Root type="submit" variant="primary">
+                      <Button type="submit" variant="primary">
                         {t.saveSettings}
-                      </Button.Root>
+                      </Button>
                     }
                   />
-                </Stack.Root>
-              </Form.Root>
+                </Stack>
+              </Form>
 
-              <Card.Root>
-                <Card.Body>
-                  <FileUpload
-                    label={t.uploadLabel}
-                    description={t.uploadDesc}
-                    accept=".txt,.csv,text/plain,text/csv"
-                    maxFiles={3}
-                    maxSize={4096}
-                    files={glossaryFiles}
-                    onFilesAdded={(accepted) => {
-                      setGlossaryFiles((prev) => [
-                        ...prev,
-                        ...accepted.map((file) => {
-                          const id = `upload-${String(nextUploadIdRef.current)}`;
-                          nextUploadIdRef.current += 1;
-                          return { id, file, status: "ready" as const };
-                        }),
-                      ]);
-                    }}
-                    onRemove={(id) => {
-                      setGlossaryFiles((prev) => prev.filter((item) => item.id !== id));
-                    }}
-                  />
-                </Card.Body>
-              </Card.Root>
+              <Card>
+                <FileUpload
+                  label={t.uploadLabel}
+                  description={t.uploadDesc}
+                  accept=".txt,.csv,text/plain,text/csv"
+                  maxFiles={3}
+                  maxSize={4096}
+                  files={glossaryFiles}
+                  onFilesAdded={(accepted) => {
+                    setGlossaryFiles((prev) => [
+                      ...prev,
+                      ...accepted.map((file) => {
+                        const id = `upload-${String(nextUploadIdRef.current)}`;
+                        nextUploadIdRef.current += 1;
+                        return { id, file, status: "ready" as const };
+                      }),
+                    ]);
+                  }}
+                  onRemove={(id) => {
+                    setGlossaryFiles((prev) => prev.filter((item) => item.id !== id));
+                  }}
+                />
+              </Card>
 
-              <Card.Root>
-                <Card.Header>
-                  <Text textRole="title" as="h2">
-                    {t.faqHeading}
-                  </Text>
-                </Card.Header>
-                <Card.Body>
-                  <Accordion items={t.faqItems} type="single" collapsible />
-                </Card.Body>
-              </Card.Root>
+              <Card title={t.faqHeading}>
+                <Accordion items={t.faqItems} type="single" collapsible />
+              </Card>
 
-              <Card.Root>
-                <Card.Header>
-                  <Text textRole="title" as="h2">
-                    {t.dangerTitle}
-                  </Text>
-                </Card.Header>
-                <Card.Body>
-                  <Stack.Root gap="normal">
-                    <Text textRole="body">{t.dangerDesc}</Text>
-                    <Button.Root
-                      ref={purgeButtonRef}
-                      type="button"
-                      variant="critical"
-                      onClick={() => setPurgeOpen(true)}
-                    >
-                      {t.dangerTrigger}
-                    </Button.Root>
-                  </Stack.Root>
-                </Card.Body>
-              </Card.Root>
+              <Card title={t.dangerTitle}>
+                <Stack gap="normal">
+                  <Text textRole="body">{t.dangerDesc}</Text>
+                  <Button
+                    ref={purgeButtonRef}
+                    variant="critical"
+                    onClick={() => setPurgeOpen(true)}
+                  >
+                    {t.dangerTrigger}
+                  </Button>
+                </Stack>
+              </Card>
 
               <ConfirmDialog
                 open={purgeOpen}
@@ -825,26 +785,21 @@ export function StaffConsole({
                 description={t.onboardingHeaderDesc}
               />
 
-              <Stack.Root gap="normal">
-                <Steps.Root variant="progress">
-                  {t.steps.map((label, idx) => (
-                    <Steps.Item key={label} status={stepStatus(idx)}>
-                      {label}
-                    </Steps.Item>
-                  ))}
-                </Steps.Root>
+              <Stack gap="normal">
+                <Steps
+                  variant="progress"
+                  steps={t.steps.map((label, idx) => ({
+                    id: String(idx),
+                    label,
+                    status: stepStatus(idx),
+                  }))}
+                />
 
                 <div className="staff-console-toolbar">
-                  <Button.Root
-                    ref={tipButtonRef}
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setTipOpen(true)}
-                  >
+                  <Button ref={tipButtonRef} onClick={() => setTipOpen(true)}>
                     {t.tipButton}
-                  </Button.Root>
-                  <Button.Root
-                    type="button"
+                  </Button>
+                  <Button
                     variant="primary"
                     onClick={() => {
                       if (stepIndex < t.steps.length - 1) {
@@ -855,25 +810,20 @@ export function StaffConsole({
                     }}
                   >
                     {stepIndex === t.steps.length - 1 ? t.stepFinish : t.stepNext}
-                  </Button.Root>
+                  </Button>
                 </div>
 
                 {onboardingDone ? <Text textRole="body">{t.onboardingDone}</Text> : null}
 
-                <Coachmark.Root
+                <Coachmark
                   open={tipOpen}
-                  hidden={!tipOpen || undefined}
                   onOpenChange={(open) => setTipOpen(open)}
                   targetRef={tipButtonRef}
                   restoreFocusRef={tipButtonRef}
-                  aria-label={t.tipTitle}
-                >
-                  <Coachmark.Title>{t.tipTitle}</Coachmark.Title>
-                  <Coachmark.Description>{t.tipDesc}</Coachmark.Description>
-                  <Coachmark.Footer>
-                    <Coachmark.Close>{t.tipClose}</Coachmark.Close>
-                  </Coachmark.Footer>
-                </Coachmark.Root>
+                  title={t.tipTitle}
+                  description={t.tipDesc}
+                  closeLabel={t.tipClose}
+                />
 
                 <div className="staff-console-cards">
                   <Text textRole="title" as="h2">
@@ -888,23 +838,18 @@ export function StaffConsole({
                         ["empty", t.modeEmpty],
                       ] as const
                     ).map(([mode, label]) => (
-                      <Button.Root
+                      <Button
                         key={mode}
-                        type="button"
-                        variant="secondary"
                         aria-pressed={runtimeMode === mode}
                         onClick={() => setRuntimeMode(mode)}
                       >
                         {label}
-                      </Button.Root>
+                      </Button>
                     ))}
                   </div>
 
                   {runtimeMode === "ready" ? (
-                    <Alert.Root tone="success">
-                      <Alert.Title>{t.modeReady}</Alert.Title>
-                      <Alert.Description>{t.readyBody}</Alert.Description>
-                    </Alert.Root>
+                    <Banner tone="success" title={t.modeReady} description={t.readyBody} />
                   ) : null}
 
                   {runtimeMode === "loading" ? (
@@ -930,18 +875,12 @@ export function StaffConsole({
                       title={t.noRelayTitle}
                       description={t.noRelayDesc}
                       action={
-                        <Button.Root
-                          type="button"
-                          variant="secondary"
-                          onClick={() => setRuntimeMode("ready")}
-                        >
-                          {t.restoreRelay}
-                        </Button.Root>
+                        <Button onClick={() => setRuntimeMode("ready")}>{t.restoreRelay}</Button>
                       }
                     />
                   ) : null}
                 </div>
-              </Stack.Root>
+              </Stack>
             </>
           ) : null}
         </div>
