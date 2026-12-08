@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
@@ -11,6 +11,19 @@ const ROOT = resolve(import.meta.dirname, "..");
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
+}
+
+function collectSourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      out.push(...collectSourceFiles(full));
+    } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+  return out;
 }
 
 describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
@@ -31,7 +44,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(screen.getByRole("button", { name: "Previous" }));
     expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
 
-    // Sort by Words ascending then descending: descending puts highest word count (Sunday Worship, 4,120) onto page 1
+    // Sort by Words ascending then descending
     const wordsSortBtn = within(screen.getByRole("table")).getByRole("button", { name: "Words" });
     await user.click(wordsSortBtn);
     expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
@@ -39,7 +52,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText("Sunday Worship — Romans 8")).toBeInTheDocument();
     expect(screen.queryByText("Early Morning Prayer — Isaiah 40")).not.toBeInTheDocument();
 
-    // Table search and empty search state (no misleading filter reset button)
+    // Table search and empty search state
     const searchBox = screen.getByRole("searchbox");
     await user.type(searchBox, "Psalm");
     expect(screen.getByText("Evening Prayer — Psalm 23")).toBeInTheDocument();
@@ -65,12 +78,10 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText("Evening Prayer — Psalm 23")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
 
-    // FilterBar Clear all resets filters and restores full queue
     await user.click(screen.getByRole("button", { name: "Clear all" }));
     expect(screen.queryByText("Status: Staging")).not.toBeInTheDocument();
     expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
 
-    // Conflicting filter combination -> DataTable EmptyState -> Reset queue filters -> single chip remove focus handoff
     await user.click(statusFacetBtn);
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Staging" }));
     await user.keyboard("{Escape}");
@@ -89,7 +100,6 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
-    // Dark appearance audit
     await user.click(screen.getByRole("button", { name: "Switch to dark appearance" }));
     expect(screen.getByRole("button", { name: "Switch to light appearance" })).toBeInTheDocument();
     expect(view.container.querySelector('[data-appearance="dark"]')).not.toBeNull();
@@ -97,13 +107,11 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(screen.getByRole("button", { name: "Switch to light appearance" }));
     expect(view.container.querySelector('[data-appearance="light"]')).not.toBeNull();
 
-    // Refresh IconButton + visible Toaster axe check
     const refreshBtn = screen.getByRole("button", { name: "Refresh queue" });
     await user.click(refreshBtn);
     expect(await screen.findByText("Queue metrics refreshed")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
 
-    // Bidirectional Queue localization check
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "실시간 번역 대기열" }),
@@ -112,7 +120,6 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getAllByText("운영 중").length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: "English (EN)" }));
 
-    // Bulk critical ConfirmDialog: open axe, Escape restoreFocusRef, Confirm focus landing on refreshBtn
     await user.click(
       screen.getByRole("checkbox", { name: "Select Early Morning Prayer — Isaiah 40" }),
     );
@@ -171,7 +178,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     ).toBeInTheDocument();
   });
 
-  it("supports Onboarding Coachmark focus restoration, Steps progression, and loading/empty/error runtime states in ko and en with 0 axe violations", async () => {
+  it("supports Onboarding Coachmark focus restoration, Steps progression, LoadingState, and ErrorState recovery in ko and en with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -211,6 +218,10 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
     await user.click(screen.getByRole("button", { name: "연결 재시도" }));
     expect(await screen.findByText("중계기 연결을 다시 시도했습니다")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.getByText("모든 기본 자막 중계기가 손실 없이 정상 연결되어 있습니다."),
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "English (EN)" }));
     expect(
@@ -218,95 +229,211 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     ).toBeInTheDocument();
   });
 
-  it("supports Banner dismiss, FormDialog job creation, ActionMenu inspect/archive, ResponsiveSheet, and CommandPalette in en/ko with 0 axe violations", async () => {
+  it("supports Banner action and ko/en dismiss alongside FormDialog validation, draft reset, job creation, and focus restore with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
-    // Banner visible and dismissible
+    // Banner action jumps to Onboarding & States; switch to ko & dismiss cleanly
     expect(screen.getByText("Sunday morning caption relay synced")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText("Sunday morning caption relay synced")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Open telemetry check" }));
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Onboarding & Runtime States" }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Translation Queue" }));
+    await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
+    expect(screen.getByText("주일 오전 자막 중계기가 동기화되었습니다")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByText("주일 오전 자막 중계기가 동기화되었습니다")).not.toBeInTheDocument();
 
-    // FormDialog: create a new translation job -> appends to queue & shows toast
-    await user.click(screen.getByRole("button", { name: "New job" }));
-    const jobDialog = await screen.findByRole("dialog", { name: "New translation job" });
-    await user.type(within(jobDialog).getByLabelText("Service title"), "Good Friday — John 19");
-    await user.click(within(jobDialog).getByRole("button", { name: "Add to queue" }));
+    // FormDialog whitespace validation, draft reset on Cancel, ko strings, and creation
+    const newJobBtn = screen.getByRole("button", { name: "새 작업" });
+    await user.click(newJobBtn);
+    const koDialog = await screen.findByRole("dialog", { name: "새 번역 작업 등록" });
+    const koInput = within(koDialog).getByLabelText("예배 제목");
+    await user.type(koInput, "   ");
+    await user.click(within(koDialog).getByRole("button", { name: "대기열에 추가" }));
+    expect(
+      within(koDialog).getAllByText("대기열에 추가하기 전에 예배 제목을 입력하세요.").length,
+    ).toBeGreaterThanOrEqual(1);
+
+    await user.click(within(koDialog).getByRole("button", { name: "취소" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "새 번역 작업 등록" })).not.toBeInTheDocument(),
+    );
+    expect(newJobBtn).toHaveFocus();
+
+    // Reopen in EN -> draft cleared, submit new job, verify row in table & toast
+    await user.click(screen.getByRole("button", { name: "English (EN)" }));
+    const enNewJobBtn = screen.getByRole("button", { name: "New job" });
+    await user.click(enNewJobBtn);
+    const enDialog = await screen.findByRole("dialog", { name: "New translation job" });
+    const titleInput = within(enDialog).getByLabelText("Service title");
+    expect(titleInput).toHaveValue("");
+    await user.type(titleInput, "Good Friday — John 19");
+    await user.click(within(enDialog).getByRole("button", { name: "Add to queue" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "New translation job" })).not.toBeInTheDocument();
     });
     expect(await screen.findByText('Added "Good Friday — John 19" to queue')).toBeInTheDocument();
+    expect(screen.getByText("Good Friday — John 19")).toBeInTheDocument();
+    expect((await axe.run(view.container)).violations).toEqual([]);
+  });
 
-    // ActionMenu on first page row -> ResponsiveSheet details -> Done close
-    const firstInspectTrigger = screen.getByRole("button", {
-      name: "Actions for Early Morning Prayer — Isaiah 40",
-    });
-    await user.click(firstInspectTrigger);
+  it("supports ActionMenu inspect/archive, ResponsiveSheet body details, and focus restoration to row menu trigger with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    const triggerName = "Actions for Early Morning Prayer — Isaiah 40";
+    const rowTrigger = screen.getByRole("button", { name: triggerName });
+
+    // Open ActionMenu -> Inspect details -> ResponsiveSheet shows localized details & restores focus on Done
+    await user.click(rowTrigger);
     await user.click(await screen.findByRole("menuitem", { name: "Inspect details" }));
     const detailSheet = await screen.findByRole("dialog", {
       name: "Early Morning Prayer — Isaiah 40",
     });
-    expect(detailSheet).toBeInTheDocument();
+    expect(within(detailSheet).getByText("Language: English")).toBeInTheDocument();
+    expect(within(detailSheet).getByText("Words: 1,450")).toBeInTheDocument();
+    expect(within(detailSheet).getByText("Staging")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
+
     await user.click(within(detailSheet).getByRole("button", { name: "Done" }));
     await waitFor(() => {
       expect(
         screen.queryByRole("dialog", { name: "Early Morning Prayer — Isaiah 40" }),
       ).not.toBeInTheDocument();
     });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: triggerName })).toHaveFocus();
+    });
 
-    // ActionMenu critical Archive job action -> archives row & shows toast
-    await user.click(
-      screen.getByRole("button", { name: "Actions for Early Morning Prayer — Isaiah 40" }),
-    );
+    // Reopen ResponsiveSheet and close with Escape -> focus also restores cleanly to row trigger
+    await user.click(screen.getByRole("button", { name: triggerName }));
+    await user.click(await screen.findByRole("menuitem", { name: "Inspect details" }));
+    await screen.findByRole("dialog", { name: "Early Morning Prayer — Isaiah 40" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Early Morning Prayer — Isaiah 40" }),
+      ).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: triggerName })).toHaveFocus();
+    });
+
+    // ActionMenu critical Archive job -> transitions row status to Archived and disables repeat archive
+    await user.click(screen.getByRole("button", { name: triggerName }));
     await user.click(await screen.findByRole("menuitem", { name: "Archive job" }));
     expect(await screen.findByText("1 job(s) moved to archived.")).toBeInTheDocument();
 
-    // CommandPalette opens with Control+K, navigates in Korean, and closes cleanly
+    await user.click(screen.getByRole("button", { name: triggerName }));
+    expect(await screen.findByRole("menuitem", { name: "Archive job" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+  });
+
+  it("supports CommandPalette trigger button, hotkey focus restore, empty search state, and Korean navigation with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    // Open via header trigger button & Escape restores focus to trigger button
+    const cmdBtn = screen.getByRole("button", { name: "Commands" });
+    await user.click(cmdBtn);
+    const palette = await screen.findByRole("dialog", { name: "Command palette" });
+    const search = within(palette).getByRole("combobox", { name: "Command palette" });
+    await user.type(search, "zzzz");
+    expect(within(palette).getByText("No commands match your search")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
+    });
+    expect(cmdBtn).toHaveFocus();
+
+    // Control+K from Refresh queue restores focus back to Refresh queue on Escape
+    const refreshBtn = screen.getByRole("button", { name: "Refresh queue" });
+    refreshBtn.focus();
+    await user.keyboard("{Control>}k{/Control}");
+    await screen.findByRole("dialog", { name: "Command palette" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
+    });
+    expect(refreshBtn).toHaveFocus();
+
+    // Switch to ko and navigate via CommandPalette
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     await user.keyboard("{Control>}k{/Control}");
-    const palette = await screen.findByRole("dialog", { name: "명령 팔레트" });
+    const koPalette = await screen.findByRole("dialog", { name: "명령 팔레트" });
     expect((await axe.run(view.container)).violations).toEqual([]);
-    const search = within(palette).getByRole("combobox", { name: "명령 팔레트" });
-    await user.type(search, "온보딩");
+    const koSearch = within(koPalette).getByRole("combobox", { name: "명령 팔레트" });
+    await user.type(koSearch, "온보딩");
     await user.keyboard("{Enter}");
     expect(
       await screen.findByRole("heading", { level: 1, name: "온보딩과 시스템 상태" }),
     ).toBeInTheDocument();
   });
 
-  it("supports Combobox reviewer creation, FileUpload attach/reject/remove, and Accordion FAQ in en/ko with 0 axe violations", async () => {
+  it("supports Combobox selection, custom creation, locale sync, form reset, FileUpload rejections/removal, and Accordion FAQ with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
     await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
 
-    // Combobox pick + custom reviewer creation
+    // Combobox initial EN label -> syncs to KO -> back to EN
     const reviewerInput = screen.getByLabelText("Lead reviewer");
+    expect(reviewerInput).toHaveValue("Minji Park");
+    await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
+    expect(screen.getByLabelText("담당 검수자")).toHaveValue("박민지 (Minji)");
+    await user.click(screen.getByRole("button", { name: "English (EN)" }));
+    expect(reviewerInput).toHaveValue("Minji Park");
+
+    // Pick existing option & audit open listbox with axe-core
     await user.click(reviewerInput);
+    expect((await axe.run(view.container)).violations).toEqual([]);
+    await user.clear(reviewerInput);
+    await user.type(reviewerInput, "Daniel");
+    await user.click(await screen.findByRole("option", { name: "Daniel Kim" }));
+    expect(reviewerInput).toHaveValue("Daniel Kim");
+
+    // Create custom reviewer & verify Reset defaults syncs visible input back to Minji Park
     await user.clear(reviewerInput);
     await user.type(reviewerInput, "Grace Cho");
-    const createOption = await screen.findByRole("option", { name: 'Create "Grace Cho"' });
-    await user.click(createOption);
+    await user.click(await screen.findByRole("option", { name: 'Create "Grace Cho"' }));
+    expect(reviewerInput).toHaveValue("Grace Cho");
+    await user.click(screen.getByRole("button", { name: "Reset defaults" }));
+    expect(reviewerInput).toHaveValue("Minji Park");
 
-    // FileUpload attach + reject bad type + remove
+    // FileUpload invalid type, oversize, overflow rejections in EN & KO + valid add & remove
     const fileInput = view.container.querySelector('input[type="file"]');
     expect(fileInput).toBeInstanceOf(HTMLInputElement);
     if (fileInput instanceof HTMLInputElement) {
+      const dropzone = fileInput.closest(".giwa-file-upload__dropzone") ?? fileInput;
       const badFile = new File(["%PDF"], "bad.pdf", { type: "application/pdf" });
-      fireEvent.drop(fileInput.closest(".giwa-file-upload__dropzone") ?? fileInput, {
-        dataTransfer: { types: ["Files"], files: [badFile] },
+      const bigFile = new File(["x".repeat(5000)], "huge.txt", { type: "text/plain" });
+      fireEvent.drop(dropzone, {
+        dataTransfer: { types: ["Files"], files: [badFile, bigFile] },
       });
       expect(await screen.findByText(/File type is not supported/)).toBeInTheDocument();
+      expect(screen.getByText(/File exceeds the maximum allowed size/)).toBeInTheDocument();
 
-      const validFile = new File(["grace\t은혜"], "terms.txt", { type: "text/plain" });
-      fireEvent.change(fileInput, { target: { files: [validFile] } });
-      expect(await screen.findByText("terms.txt")).toBeInTheDocument();
-      await user.click(screen.getByRole("button", { name: "Remove terms.txt" }));
-      expect(screen.queryByText("terms.txt")).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
+      expect(screen.getByText(/지원되지 않는 파일 형식입니다/)).toBeInTheDocument();
+      expect(screen.getByText(/허용된 최대 파일 크기를 초과했습니다/)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "English (EN)" }));
+
+      const f1 = new File(["a"], "t1.txt", { type: "text/plain" });
+      const f2 = new File(["b"], "t2.txt", { type: "text/plain" });
+      const f3 = new File(["c"], "t3.txt", { type: "text/plain" });
+      const f4 = new File(["d"], "t4.txt", { type: "text/plain" });
+      fireEvent.change(fileInput, { target: { files: [f1, f2, f3, f4] } });
+      expect(await screen.findByText("t1.txt")).toBeInTheDocument();
+      expect(screen.getByText(/Maximum number of files reached/)).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: "Remove t1.txt" }));
+      expect(screen.queryByText("t1.txt")).not.toBeInTheDocument();
     }
 
-    // Accordion expand & collapse in English then verify Korean localization
+    // Accordion expand & collapse + Korean FAQ heading
     const faqSummary = screen.getByText("When does auto-publish run?");
     await user.click(faqSummary);
     expect(faqSummary.closest("details")).toHaveAttribute("open");
@@ -322,12 +449,13 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
   });
 
-  it("passes outside-consumer giwa doctor, giwa lint, giwa adopt gates (24 components), and enforces zero @tounsoo/todae JS imports", () => {
-    const staffConsoleSource = readFileSync(
-      resolve(ROOT, "src/components/StaffConsole.tsx"),
-      "utf8",
-    );
-    expect(staffConsoleSource).not.toMatch(/from\s+["']@tounsoo\/todae["']/);
+  it("passes outside-consumer giwa doctor, giwa lint, giwa adopt gates (24 components), and enforces zero @tounsoo/todae JS imports across all src/ files", () => {
+    const sourceFiles = collectSourceFiles(resolve(ROOT, "src"));
+    expect(sourceFiles.length).toBeGreaterThanOrEqual(5);
+    for (const filePath of sourceFiles) {
+      const content = readFileSync(filePath, "utf8");
+      expect(content).not.toMatch(/from\s+["']@tounsoo\/todae["']/);
+    }
 
     const giwaBin = resolve(ROOT, "node_modules/.bin/giwa");
 

@@ -82,7 +82,6 @@ export interface ConsoleLocaleStrings {
   readonly modeEmpty: string;
   readonly readyBody: string;
   readonly loadingAria: string;
-  readonly loadingBody: string;
   readonly errorTitle: string;
   readonly errorBody: string;
   readonly retryAction: string;
@@ -106,6 +105,7 @@ export interface ConsoleLocaleStrings {
   readonly newJobDialogTitle: string;
   readonly newJobDialogDesc: string;
   readonly newJobTitleLabel: string;
+  readonly newJobRequiredError: string;
   readonly newJobSubmit: string;
   readonly newJobCreatedToast: (title: string) => string;
   readonly colActions: string;
@@ -256,7 +256,6 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     modeEmpty: "Empty",
     readyBody: "All primary caption relays are connected with zero packet loss.",
     loadingAria: "Checking caption relay status...",
-    loadingBody: "Synchronizing active room telemetry...",
     errorTitle: "Caption relay offline",
     errorBody: "Primary encoder heartbeat timed out. Retry relay handshake.",
     retryAction: "Retry handshake",
@@ -280,6 +279,7 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     newJobDialogTitle: "New translation job",
     newJobDialogDesc: "Queue a sermon stream or rehearsal script for captioning.",
     newJobTitleLabel: "Service title",
+    newJobRequiredError: "Enter a service title before adding to the queue.",
     newJobSubmit: "Add to queue",
     newJobCreatedToast: (title: string) => `Added "${title}" to queue`,
     colActions: "Actions",
@@ -395,7 +395,6 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     modeEmpty: "빈 상태",
     readyBody: "모든 기본 자막 중계기가 손실 없이 정상 연결되어 있습니다.",
     loadingAria: "자막 중계기 상태를 확인하는 중...",
-    loadingBody: "예배실 연결 상태를 동기화하고 있습니다...",
     errorTitle: "자막 중계기 연결 끊김",
     errorBody: "기본 인코더 응답 시간이 초과되었습니다. 중계 연결을 다시 시도하세요.",
     retryAction: "연결 재시도",
@@ -419,6 +418,7 @@ export const CONSOLE_COPY: Readonly<Record<GiwaLocale, ConsoleLocaleStrings>> = 
     newJobDialogTitle: "새 번역 작업 등록",
     newJobDialogDesc: "자막 송출 대기열에 새 예배 스트림이나 리허설 원고를 추가합니다.",
     newJobTitleLabel: "예배 제목",
+    newJobRequiredError: "대기열에 추가하기 전에 예배 제목을 입력하세요.",
     newJobSubmit: "대기열에 추가",
     newJobCreatedToast: (title: string) => `"${title}" 작업을 대기열에 추가했습니다`,
     colActions: "작업",

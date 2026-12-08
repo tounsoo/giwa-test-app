@@ -44,11 +44,16 @@ import {
   type GiwaLocale,
   type StepsStatus,
 } from "@tounsoo/giwa";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import { CONSOLE_COPY, INITIAL_QUEUE, type QueueRow } from "../data/consoleData";
 
 type ConsoleSection = "queue" | "settings" | "onboarding";
 type RuntimeStateMode = "ready" | "loading" | "error" | "empty";
+
+function findOptionLabel(value: string | null, options: readonly ComboboxOption[]): string {
+  if (!value) return "";
+  return options.find((opt) => opt.value === value)?.label ?? value;
+}
 
 function RefreshGlyph() {
   return (
@@ -96,7 +101,6 @@ export function StaffConsole({
   const [appearance, setAppearance] = useState<Appearance>(initialAppearance);
   const [section, setSection] = useState<ConsoleSection>("queue");
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const paletteTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const t = CONSOLE_COPY[locale];
 
@@ -111,10 +115,13 @@ export function StaffConsole({
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [newJobOpen, setNewJobOpen] = useState(false);
   const [newJobTitle, setNewJobTitle] = useState("");
+  const [newJobError, setNewJobError] = useState<string | undefined>(undefined);
   const newJobButtonRef = useRef<HTMLButtonElement | null>(null);
   const nextJobIdRef = useRef(1);
   const [inspectedRowId, setInspectedRowId] = useState<string | null>(null);
   const [inspectOpen, setInspectOpen] = useState(false);
+  const actionContainerRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const inspectRestoreRef = useRef<HTMLElement | null>(null);
 
   const facets: readonly FilterFacet[] = useMemo(
     () => [
@@ -157,6 +164,22 @@ export function StaffConsole({
     [inspectedRowId, queueRows],
   );
 
+  const inspectedLangLabel = useMemo(() => {
+    if (!inspectedRow) return "";
+    return (
+      t.langOptions.find((opt) => opt.value === inspectedRow.language)?.label ??
+      inspectedRow.language.toUpperCase()
+    );
+  }, [inspectedRow, t.langOptions]);
+
+  function handleNewJobOpenChange(nextOpen: boolean) {
+    setNewJobOpen(nextOpen);
+    if (!nextOpen) {
+      setNewJobTitle("");
+      setNewJobError(undefined);
+    }
+  }
+
   const queueColumns: readonly DataTableColumn<QueueRow>[] = useMemo(
     () => [
       {
@@ -194,35 +217,46 @@ export function StaffConsole({
         header: t.colActions,
         align: "end",
         cell: (row) => (
-          <ActionMenu
-            triggerLabel={t.rowActions(row.title)}
-            items={[
-              {
-                id: "inspect",
-                label: t.inspectAction,
-                onSelect: () => {
-                  setInspectedRowId(row.id);
-                  setInspectOpen(true);
+          <div
+            ref={(el) => {
+              if (el) actionContainerRefs.current.set(row.id, el);
+              else actionContainerRefs.current.delete(row.id);
+            }}
+          >
+            <ActionMenu
+              triggerLabel={t.rowActions(row.title)}
+              items={[
+                {
+                  id: "inspect",
+                  label: t.inspectAction,
+                  onSelect: () => {
+                    const triggerEl = actionContainerRefs.current
+                      .get(row.id)
+                      ?.querySelector<HTMLElement>("button");
+                    inspectRestoreRef.current = triggerEl ?? refreshQueueButtonRef.current;
+                    setInspectedRowId(row.id);
+                    setInspectOpen(true);
+                  },
                 },
-              },
-              {
-                id: "archive",
-                label: t.archiveRowAction,
-                tone: "critical",
-                disabled: row.status === "archived",
-                onSelect: () => {
-                  if (row.status === "archived") return;
-                  setQueueRows((prev) =>
-                    prev.map((item) =>
-                      item.id === row.id ? { ...item, status: "archived" } : item,
-                    ),
-                  );
-                  setSelectedKeys((prev) => prev.filter((id) => id !== row.id));
-                  staffToaster.add({ tone: "success", title: t.archivedToast(1) });
+                {
+                  id: "archive",
+                  label: t.archiveRowAction,
+                  tone: "critical",
+                  disabled: row.status === "archived",
+                  onSelect: () => {
+                    if (row.status === "archived") return;
+                    setQueueRows((prev) =>
+                      prev.map((item) =>
+                        item.id === row.id ? { ...item, status: "archived" } : item,
+                      ),
+                    );
+                    setSelectedKeys((prev) => prev.filter((id) => id !== row.id));
+                    staffToaster.add({ tone: "success", title: t.archivedToast(1) });
+                  },
                 },
-              },
-            ]}
-          />
+              ]}
+            />
+          </div>
         ),
       },
     ],
@@ -257,7 +291,10 @@ export function StaffConsole({
   function handleNewJobSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = newJobTitle.trim();
-    if (trimmed.length === 0) return;
+    if (trimmed.length === 0) {
+      setNewJobError(t.newJobRequiredError);
+      return;
+    }
     const nextId = `q-custom-${String(nextJobIdRef.current)}`;
     nextJobIdRef.current += 1;
     setQueueRows((prev) => [
@@ -271,6 +308,7 @@ export function StaffConsole({
       },
     ]);
     setNewJobTitle("");
+    setNewJobError(undefined);
     setNewJobOpen(false);
     staffToaster.add({ tone: "success", title: t.newJobCreatedToast(trimmed) });
   }
@@ -280,6 +318,10 @@ export function StaffConsole({
   const [targetLang, setTargetLang] = useState("ko");
   const [assignedReviewer, setAssignedReviewer] = useState<string | null>("minji");
   const [customReviewers, setCustomReviewers] = useState<readonly ComboboxOption[]>([]);
+  const createdReviewerLabelsRef = useRef(new Map<string, string>());
+  const [reviewerInput, setReviewerInput] = useState<string>(() =>
+    findOptionLabel("minji", CONSOLE_COPY[initialLocale].reviewerOptions),
+  );
   const [glossaryFiles, setGlossaryFiles] = useState<readonly FileUploadEntry[]>([]);
   const nextUploadIdRef = useRef(1);
   const [autoPublish, setAutoPublish] = useState(true);
@@ -295,6 +337,18 @@ export function StaffConsole({
 
   const termError = settingsSubmitted && termPhrase.trim().length === 0 ? t.termError : undefined;
 
+  const handleToggleLocale = useCallback(() => {
+    const nextLocale: GiwaLocale = locale === "en" ? "ko" : "en";
+    const nextMergedOptions = [...CONSOLE_COPY[nextLocale].reviewerOptions, ...customReviewers];
+    setLocale(nextLocale);
+    if (assignedReviewer) {
+      setReviewerInput(findOptionLabel(assignedReviewer, nextMergedOptions));
+    }
+    if (newJobError) {
+      setNewJobError(CONSOLE_COPY[nextLocale].newJobRequiredError);
+    }
+  }, [assignedReviewer, customReviewers, locale, newJobError]);
+
   function handleSaveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSettingsSubmitted(true);
@@ -306,6 +360,7 @@ export function StaffConsole({
     setTermPhrase("Sanctification");
     setTargetLang("ko");
     setAssignedReviewer("minji");
+    setReviewerInput(findOptionLabel("minji", reviewerOptions));
     setAutoPublish(true);
     setStrictGuard(false);
     setSettingsSubmitted(false);
@@ -363,7 +418,7 @@ export function StaffConsole({
         label: t.cmdToggleLocale,
         group: t.cmdGroupActions,
         keywords: ["locale", "language", "korean", "english", "언어"],
-        onSelect: () => setLocale((prev) => (prev === "en" ? "ko" : "en")),
+        onSelect: handleToggleLocale,
       },
       {
         id: "toggle-theme",
@@ -373,7 +428,7 @@ export function StaffConsole({
         onSelect: () => setAppearance((prev) => (prev === "light" ? "dark" : "light")),
       },
     ],
-    [t],
+    [t, handleToggleLocale],
   );
 
   return (
@@ -383,19 +438,10 @@ export function StaffConsole({
         headerActions={
           <div className="staff-console-toolbar">
             <StatusBadge status={runtimeMode === "error" ? "blocked" : "live"} />
-            <Button.Root
-              ref={paletteTriggerRef}
-              type="button"
-              variant="secondary"
-              onClick={() => setPaletteOpen(true)}
-            >
+            <Button.Root type="button" variant="secondary" onClick={() => setPaletteOpen(true)}>
               {t.commandTrigger}
             </Button.Root>
-            <Button.Root
-              type="button"
-              variant="secondary"
-              onClick={() => setLocale((prev) => (prev === "en" ? "ko" : "en"))}
-            >
+            <Button.Root type="button" variant="secondary" onClick={handleToggleLocale}>
               {t.localeToggle}
             </Button.Root>
             <IconButton
@@ -551,24 +597,37 @@ export function StaffConsole({
 
               <FormDialog
                 open={newJobOpen}
-                onOpenChange={setNewJobOpen}
+                onOpenChange={handleNewJobOpenChange}
                 restoreFocusRef={newJobButtonRef}
                 title={t.newJobDialogTitle}
                 description={t.newJobDialogDesc}
                 submitLabel={t.newJobSubmit}
+                errorSummary={newJobError}
                 onSubmit={handleNewJobSubmit}
               >
-                <FormField label={t.newJobTitleLabel} id="console-new-job-title">
-                  <Field.TextInput value={newJobTitle} onValueChange={setNewJobTitle} required />
+                <FormField
+                  label={t.newJobTitleLabel}
+                  error={newJobError}
+                  autoError
+                  id="console-new-job-title"
+                >
+                  <Field.TextInput
+                    value={newJobTitle}
+                    onValueChange={(nextValue) => {
+                      setNewJobTitle(nextValue);
+                      if (newJobError && nextValue.trim().length > 0) {
+                        setNewJobError(undefined);
+                      }
+                    }}
+                    required
+                  />
                 </FormField>
               </FormDialog>
 
               <ResponsiveSheet
                 open={inspectOpen && inspectedRow !== null}
-                onOpenChange={(nextOpen) => {
-                  setInspectOpen(nextOpen);
-                  if (!nextOpen) setInspectedRowId(null);
-                }}
+                onOpenChange={setInspectOpen}
+                restoreFocusRef={inspectRestoreRef}
                 title={inspectedRow?.title ?? t.inspectAction}
                 description={t.inspectSheetDesc}
                 footer={
@@ -583,9 +642,7 @@ export function StaffConsole({
               >
                 {inspectedRow ? (
                   <Stack.Root gap="condensed">
-                    <Text textRole="body">
-                      {`${t.colLang}: ${inspectedRow.language.toUpperCase()}`}
-                    </Text>
+                    <Text textRole="body">{`${t.colLang}: ${inspectedLangLabel}`}</Text>
                     <div>
                       <StatusBadge status={inspectedRow.status} />
                     </div>
@@ -632,15 +689,28 @@ export function StaffConsole({
                       label={t.reviewerLabel}
                       options={reviewerOptions}
                       value={assignedReviewer}
-                      onValueChange={setAssignedReviewer}
+                      inputValue={reviewerInput}
+                      onInputValueChange={setReviewerInput}
+                      onValueChange={(nextValue) => {
+                        setAssignedReviewer(nextValue);
+                        const resolvedLabel = nextValue
+                          ? (reviewerOptions.find((opt) => opt.value === nextValue)?.label ??
+                            createdReviewerLabelsRef.current.get(nextValue) ??
+                            nextValue)
+                          : "";
+                        setReviewerInput(resolvedLabel);
+                      }}
                       allowCreate
                       onCreate={(name) => {
-                        const createdId = `custom-${name.trim().toLowerCase().replace(/\s+/g, "-")}`;
+                        const cleanName = name.trim();
+                        const createdId = `custom-${cleanName.toLowerCase().replace(/\s+/g, "-")}`;
+                        createdReviewerLabelsRef.current.set(createdId, cleanName);
                         setCustomReviewers((prev) =>
                           prev.some((entry) => entry.value === createdId)
                             ? prev
-                            : [...prev, { value: createdId, label: name.trim() }],
+                            : [...prev, { value: createdId, label: cleanName }],
                         );
+                        setReviewerInput(cleanName);
                         return createdId;
                       }}
                     />
@@ -838,12 +908,7 @@ export function StaffConsole({
                   ) : null}
 
                   {runtimeMode === "loading" ? (
-                    <LoadingState
-                      variant="skeleton"
-                      lines={3}
-                      label={t.loadingAria}
-                      aria-label={t.loadingAria}
-                    />
+                    <LoadingState variant="skeleton" lines={3} aria-label={t.loadingAria} />
                   ) : null}
 
                   {runtimeMode === "error" ? (
@@ -883,7 +948,6 @@ export function StaffConsole({
         <CommandPalette
           open={paletteOpen}
           onOpenChange={(nextOpen) => setPaletteOpen(nextOpen)}
-          restoreFocusRef={paletteTriggerRef}
           commands={paletteCommands}
         />
         <Toaster toaster={staffToaster} />
