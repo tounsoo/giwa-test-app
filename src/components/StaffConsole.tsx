@@ -40,8 +40,6 @@ import { CONSOLE_COPY, INITIAL_QUEUE, type QueueRow } from "../data/consoleData"
 type ConsoleSection = "queue" | "settings" | "onboarding";
 type RuntimeStateMode = "ready" | "loading" | "error" | "empty";
 
-const staffToaster = createGiwaToaster();
-
 function RefreshGlyph() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -83,6 +81,7 @@ export function StaffConsole({
   initialLocale = "en",
   initialAppearance = "light",
 }: StaffConsoleProps) {
+  const [staffToaster] = useState(() => createGiwaToaster());
   const [locale, setLocale] = useState<GiwaLocale>(initialLocale);
   const [appearance, setAppearance] = useState<Appearance>(initialAppearance);
   const [section, setSection] = useState<ConsoleSection>("queue");
@@ -94,6 +93,9 @@ export function StaffConsole({
   const [filters, setFilters] = useState<FilterValues>({});
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+  const [archiveConfirmed, setArchiveConfirmed] = useState(false);
+  const archiveTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const refreshQueueButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const facets: readonly FilterFacet[] = useMemo(
     () => [
@@ -111,6 +113,11 @@ export function StaffConsole({
     [t.langFacet, t.langOptions, t.statusFacet, t.statusOptions],
   );
 
+  const hasActiveFilters = useMemo(
+    () => Object.values(filters).some((vals) => vals.length > 0),
+    [filters],
+  );
+
   const filteredRows = useMemo(() => {
     const statusFilter = filters["status"] ?? [];
     const langFilter = filters["language"] ?? [];
@@ -120,6 +127,11 @@ export function StaffConsole({
       return true;
     });
   }, [filters, queueRows]);
+
+  const visibleSelectedKeys = useMemo(() => {
+    const visibleIds = new Set(filteredRows.map((row) => row.id));
+    return selectedKeys.filter((id) => visibleIds.has(id));
+  }, [filteredRows, selectedKeys]);
 
   const queueColumns: readonly DataTableColumn<QueueRow>[] = useMemo(
     () => [
@@ -157,11 +169,21 @@ export function StaffConsole({
     [locale, t.colLang, t.colStatus, t.colTitle, t.colWords],
   );
 
+  function handleFiltersChange(next: FilterValues) {
+    setFilters(next);
+    setSelectedKeys([]);
+  }
+
   function handleArchiveConfirm() {
-    const selectedSet = new Set(selectedKeys);
-    const count = selectedSet.size;
+    const archivableIds = new Set(
+      filteredRows
+        .filter((row) => visibleSelectedKeys.includes(row.id) && row.status !== "archived")
+        .map((row) => row.id),
+    );
+    const count = archivableIds.size;
+    setArchiveConfirmed(true);
     setQueueRows((prev) =>
-      prev.map((row) => (selectedSet.has(row.id) ? { ...row, status: "archived" } : row)),
+      prev.map((row) => (archivableIds.has(row.id) ? { ...row, status: "archived" } : row)),
     );
     setSelectedKeys([]);
     setArchiveConfirmOpen(false);
@@ -259,6 +281,7 @@ export function StaffConsole({
                 description={t.queueHeaderDesc}
                 actions={
                   <IconButton
+                    ref={refreshQueueButtonRef}
                     aria-label={t.refreshQueue}
                     icon={<RefreshGlyph />}
                     variant="secondary"
@@ -270,10 +293,10 @@ export function StaffConsole({
               <FilterBar
                 facets={facets}
                 value={filters}
-                onValueChange={setFilters}
+                onValueChange={handleFiltersChange}
                 filteredCount={filteredRows.length}
                 totalCount={queueRows.length}
-                onClearAll={() => setFilters({})}
+                onClearAll={() => handleFiltersChange({})}
               />
 
               <DataTable
@@ -284,30 +307,47 @@ export function StaffConsole({
                 columns={queueColumns}
                 searchable
                 selectable
-                selectedKeys={selectedKeys}
+                selectedKeys={visibleSelectedKeys}
                 onSelectedKeysChange={setSelectedKeys}
-                pageSize={5}
+                pageSize={4}
                 bulkActions={(keys) =>
                   keys.length > 0 ? (
                     <Button.Root
+                      ref={archiveTriggerRef}
                       type="button"
                       variant="critical"
-                      onClick={() => setArchiveConfirmOpen(true)}
+                      onClick={() => {
+                        setArchiveConfirmed(false);
+                        setArchiveConfirmOpen(true);
+                      }}
                     >
                       {t.archiveSelected}
                     </Button.Root>
                   ) : null
                 }
                 emptyState={
-                  <EmptyState
-                    title={t.emptyQueueTitle}
-                    description={t.emptyQueueDesc}
-                    action={
-                      <Button.Root type="button" variant="secondary" onClick={() => setFilters({})}>
-                        {t.emptyQueueReset}
-                      </Button.Root>
-                    }
-                  />
+                  hasActiveFilters ? (
+                    <EmptyState
+                      titleAs="h2"
+                      title={t.emptyQueueTitle}
+                      description={t.emptyQueueDesc}
+                      action={
+                        <Button.Root
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleFiltersChange({})}
+                        >
+                          {t.emptyQueueReset}
+                        </Button.Root>
+                      }
+                    />
+                  ) : (
+                    <EmptyState
+                      titleAs="h2"
+                      title={t.emptyQueueTitle}
+                      description={t.emptySearchDesc}
+                    />
+                  )
                 }
               />
 
@@ -318,6 +358,7 @@ export function StaffConsole({
                 description={t.archiveDialogDesc}
                 confirmLabel={t.archiveConfirm}
                 confirmTone="critical"
+                restoreFocusRef={archiveConfirmed ? refreshQueueButtonRef : archiveTriggerRef}
                 onConfirm={handleArchiveConfirm}
               />
             </>
@@ -481,35 +522,32 @@ export function StaffConsole({
                     {t.stateHeading}
                   </Text>
                   <div className="staff-console-toolbar">
-                    <Button.Root
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setRuntimeMode("ready")}
-                    >
-                      {t.modeReady}
-                    </Button.Root>
-                    <Button.Root
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setRuntimeMode("loading")}
-                    >
-                      {t.modeLoading}
-                    </Button.Root>
-                    <Button.Root
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setRuntimeMode("error")}
-                    >
-                      {t.modeError}
-                    </Button.Root>
-                    <Button.Root
-                      type="button"
-                      variant="secondary"
-                      onClick={() => setRuntimeMode("empty")}
-                    >
-                      {t.modeEmpty}
-                    </Button.Root>
+                    {(
+                      [
+                        ["ready", t.modeReady],
+                        ["loading", t.modeLoading],
+                        ["error", t.modeError],
+                        ["empty", t.modeEmpty],
+                      ] as const
+                    ).map(([mode, label]) => (
+                      <Button.Root
+                        key={mode}
+                        type="button"
+                        variant="secondary"
+                        aria-pressed={runtimeMode === mode}
+                        onClick={() => setRuntimeMode(mode)}
+                      >
+                        {label}
+                      </Button.Root>
+                    ))}
                   </div>
+
+                  {runtimeMode === "ready" ? (
+                    <Alert.Root tone="success">
+                      <Alert.Title>{t.modeReady}</Alert.Title>
+                      <Alert.Description>{t.readyBody}</Alert.Description>
+                    </Alert.Root>
+                  ) : null}
 
                   {runtimeMode === "loading" ? (
                     <Stack.Root
@@ -531,21 +569,24 @@ export function StaffConsole({
                     <Alert.Root tone="critical">
                       <Alert.Title>{t.errorTitle}</Alert.Title>
                       <Alert.Description>{t.errorBody}</Alert.Description>
-                      <Button.Root
-                        type="button"
-                        variant="secondary"
-                        onClick={() => {
-                          setRuntimeMode("ready");
-                          staffToaster.add({ tone: "info", title: t.retriedToast });
-                        }}
-                      >
-                        {t.retryAction}
-                      </Button.Root>
+                      <Alert.Actions>
+                        <Button.Root
+                          type="button"
+                          variant="secondary"
+                          onClick={() => {
+                            setRuntimeMode("ready");
+                            staffToaster.add({ tone: "info", title: t.retriedToast });
+                          }}
+                        >
+                          {t.retryAction}
+                        </Button.Root>
+                      </Alert.Actions>
                     </Alert.Root>
                   ) : null}
 
                   {runtimeMode === "empty" ? (
                     <EmptyState
+                      titleAs="h3"
                       title={t.noRelayTitle}
                       description={t.noRelayDesc}
                       action={

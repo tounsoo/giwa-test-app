@@ -1,4 +1,4 @@
-import type { GiwaLocale, GiwaStatus } from "@tounsoo/giwa";
+import type { GiwaStatus } from "@tounsoo/giwa";
 
 export interface QueueRow {
   readonly id: string;
@@ -6,6 +6,89 @@ export interface QueueRow {
   readonly language: "ko" | "en" | "es";
   readonly status: GiwaStatus;
   readonly wordCount: number;
+}
+
+export interface ConsoleLocaleStrings {
+  readonly brand: string;
+  readonly navLabel: string;
+  readonly sections: {
+    readonly queue: string;
+    readonly settings: string;
+    readonly onboarding: string;
+  };
+  readonly localeToggle: string;
+  readonly themeToDark: string;
+  readonly themeToLight: string;
+  readonly refreshQueue: string;
+  readonly queueRefreshed: string;
+  readonly queueHeaderTitle: string;
+  readonly queueHeaderDesc: string;
+  readonly queueTableCaption: string;
+  readonly colTitle: string;
+  readonly colLang: string;
+  readonly colStatus: string;
+  readonly colWords: string;
+  readonly statusFacet: string;
+  readonly langFacet: string;
+  readonly statusOptions: readonly { readonly value: string; readonly label: string }[];
+  readonly langOptions: readonly { readonly value: string; readonly label: string }[];
+  readonly archiveSelected: string;
+  readonly archiveDialogTitle: string;
+  readonly archiveDialogDesc: string;
+  readonly archiveConfirm: string;
+  readonly archivedToast: (n: number) => string;
+  readonly emptyQueueTitle: string;
+  readonly emptyQueueDesc: string;
+  readonly emptySearchDesc: string;
+  readonly emptyQueueReset: string;
+  readonly settingsHeaderTitle: string;
+  readonly settingsHeaderDesc: string;
+  readonly termLegend: string;
+  readonly termLegendDesc: string;
+  readonly termLabel: string;
+  readonly termError: string;
+  readonly targetLangLabel: string;
+  readonly automationLegend: string;
+  readonly automationDesc: string;
+  readonly autoPublishLabel: string;
+  readonly strictGuardLabel: string;
+  readonly validationTitle: string;
+  readonly validationBody: string;
+  readonly resetForm: string;
+  readonly saveSettings: string;
+  readonly savedToast: string;
+  readonly dangerTitle: string;
+  readonly dangerDesc: string;
+  readonly dangerTrigger: string;
+  readonly purgeTitle: string;
+  readonly purgeDesc: string;
+  readonly purgeConfirm: string;
+  readonly purgedToast: string;
+  readonly onboardingHeaderTitle: string;
+  readonly onboardingHeaderDesc: string;
+  readonly steps: readonly string[];
+  readonly tipButton: string;
+  readonly tipTitle: string;
+  readonly tipDesc: string;
+  readonly tipClose: string;
+  readonly stepNext: string;
+  readonly stepFinish: string;
+  readonly onboardingDone: string;
+  readonly stateHeading: string;
+  readonly modeReady: string;
+  readonly modeLoading: string;
+  readonly modeError: string;
+  readonly modeEmpty: string;
+  readonly readyBody: string;
+  readonly loadingAria: string;
+  readonly loadingBody: string;
+  readonly errorTitle: string;
+  readonly errorBody: string;
+  readonly retryAction: string;
+  readonly retriedToast: string;
+  readonly noRelayTitle: string;
+  readonly noRelayDesc: string;
+  readonly restoreRelay: string;
 }
 
 export const INITIAL_QUEUE: readonly QueueRow[] = [
@@ -37,9 +120,23 @@ export const INITIAL_QUEUE: readonly QueueRow[] = [
     status: "blocked",
     wordCount: 3110,
   },
+  {
+    id: "q-5",
+    title: "Midweek Study — Hebrews 11",
+    language: "ko",
+    status: "live",
+    wordCount: 2890,
+  },
+  {
+    id: "q-6",
+    title: "Early Morning Prayer — Isaiah 40",
+    language: "en",
+    status: "staging",
+    wordCount: 1450,
+  },
 ];
 
-export const CONSOLE_COPY = {
+export const CONSOLE_COPY: Readonly<Record<"en" | "ko", ConsoleLocaleStrings>> = {
   en: {
     brand: "Staff Console",
     navLabel: "Console sections",
@@ -80,7 +177,8 @@ export const CONSOLE_COPY = {
     archiveConfirm: "Archive jobs",
     archivedToast: (n: number) => `${n} job(s) moved to archived.`,
     emptyQueueTitle: "No matching translation jobs",
-    emptyQueueDesc: "Adjust filters or reset search terms to inspect all streams.",
+    emptyQueueDesc: "Clear active facet filters to inspect all streams.",
+    emptySearchDesc: "Clear your table search query to inspect available streams.",
     emptyQueueReset: "Reset queue filters",
     settingsHeaderTitle: "Glossary & Workspace Settings",
     settingsHeaderDesc: "Maintain standardized liturgical terms and live broadcast defaults.",
@@ -120,6 +218,7 @@ export const CONSOLE_COPY = {
     modeLoading: "Loading",
     modeError: "Error",
     modeEmpty: "Empty",
+    readyBody: "All primary caption relays are connected with zero packet loss.",
     loadingAria: "Checking caption relay status...",
     loadingBody: "Synchronizing active room telemetry...",
     errorTitle: "Caption relay offline",
@@ -170,7 +269,8 @@ export const CONSOLE_COPY = {
     archiveConfirm: "작업 보관",
     archivedToast: (n: number) => `${n}건의 작업을 보관 상태로 이동했습니다.`,
     emptyQueueTitle: "조건에 맞는 작업이 없습니다",
-    emptyQueueDesc: "필터나 검색어를 초기화하여 전체 예배 대기열을 다시 확인하세요.",
+    emptyQueueDesc: "활성 필터를 초기화하여 전체 예배 대기열을 다시 확인하세요.",
+    emptySearchDesc: "검색어를 지우면 조건에 맞는 예배 대기열이 표시됩니다.",
     emptyQueueReset: "대기열 필터 초기화",
     settingsHeaderTitle: "용어집 및 방송실 설정",
     settingsHeaderDesc: "표준 신학 용어를 등록하고 실시간 송출 기본값을 설정합니다.",
@@ -210,6 +310,7 @@ export const CONSOLE_COPY = {
     modeLoading: "불러오는 중",
     modeError: "오류",
     modeEmpty: "빈 상태",
+    readyBody: "모든 기본 자막 중계기가 손실 없이 정상 연결되어 있습니다.",
     loadingAria: "자막 중계기 상태를 확인하는 중...",
     loadingBody: "예배실 연결 상태를 동기화하고 있습니다...",
     errorTitle: "자막 중계기 연결 끊김",
@@ -220,4 +321,4 @@ export const CONSOLE_COPY = {
     noRelayDesc: "새 서비스 중계기를 시작하거나 기본 모니터링을 복원하세요.",
     restoreRelay: "모니터링 복원",
   },
-} as const satisfies Record<GiwaLocale, unknown>;
+};
