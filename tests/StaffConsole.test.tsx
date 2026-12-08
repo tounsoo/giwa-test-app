@@ -449,18 +449,35 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
   });
 
-  it("passes standalone outside-consumer giwa doctor, giwa lint, giwa adopt gates (24 components), and enforces zero @tounsoo/todae references across src/ and runtime dependencies", () => {
+  it("passes standalone outside-consumer giwa doctor, giwa lint, giwa adopt gates (34 opinionated components), and enforces zero @tounsoo/todae, @tounsoo/giwa/primitives, or .Root references", () => {
     const sourceFiles = collectSourceFiles(resolve(ROOT, "src"));
     expect(sourceFiles.length).toBeGreaterThanOrEqual(6);
     for (const filePath of sourceFiles) {
       const content = readFileSync(filePath, "utf8");
       expect(content, filePath).not.toContain("@tounsoo/todae");
+      expect(content, filePath).not.toContain("@tounsoo/giwa/primitives");
+      expect(content, filePath).not.toMatch(/\b[A-Z]\w*\.Root\b/);
     }
 
     const pkgRaw: unknown = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
     expect(isRecord(pkgRaw) && isRecord(pkgRaw["dependencies"])).toBe(true);
     if (isRecord(pkgRaw) && isRecord(pkgRaw["dependencies"])) {
       expect("@tounsoo/todae" in pkgRaw["dependencies"]).toBe(false);
+    }
+
+    const manifestRaw: unknown = JSON.parse(
+      readFileSync(resolve(ROOT, "node_modules/@tounsoo/giwa/manifest.json"), "utf8"),
+    );
+    expect(isRecord(manifestRaw)).toBe(true);
+    if (isRecord(manifestRaw)) {
+      expect(Array.isArray(manifestRaw["components"])).toBe(true);
+      expect(Array.isArray(manifestRaw["reexportedPrimitives"])).toBe(true);
+      if (Array.isArray(manifestRaw["components"])) {
+        expect(manifestRaw["components"]).toHaveLength(61);
+      }
+      if (Array.isArray(manifestRaw["reexportedPrimitives"])) {
+        expect(manifestRaw["reexportedPrimitives"]).toHaveLength(0);
+      }
     }
 
     const giwaBin = resolve(ROOT, "node_modules/.bin/giwa");
@@ -511,7 +528,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
       expect(adoptParsed["totals"]["totalLintIssues"]).toBe(0);
     }
     if (isRecord(adoptParsed) && isRecord(adoptParsed["giwaComponentsDetected"])) {
-      expect(Object.keys(adoptParsed["giwaComponentsDetected"]).length).toBe(24);
+      expect(Object.keys(adoptParsed["giwaComponentsDetected"]).length).toBe(34);
     }
   });
 });
