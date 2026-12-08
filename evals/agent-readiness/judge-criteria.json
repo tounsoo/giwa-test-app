@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "evalName": "giwa-agent-readiness-v1",
+  "frozenAt": "2026-12-08T03:15:00Z",
+  "conditions": {
+    "cond-a": {
+      "label": "Raw @tounsoo/todae (no Giwa)",
+      "allowedSurfaces": ["node_modules/@tounsoo/todae/dist/*.d.ts"]
+    },
+    "cond-b": {
+      "label": "@tounsoo/giwa types only (no docs, skills, patterns, manifest, llms.txt, or CLI)",
+      "allowedSurfaces": [
+        "node_modules/@tounsoo/giwa/dist/index.d.mts",
+        "node_modules/@tounsoo/todae/dist/*.d.ts"
+      ]
+    },
+    "cond-c": {
+      "label": "Full Agent-Ready @tounsoo/giwa",
+      "allowedSurfaces": [
+        "node_modules/@tounsoo/giwa/llms.txt",
+        "node_modules/@tounsoo/giwa/manifest.json",
+        "node_modules/@tounsoo/giwa/skills/giwa-*/SKILL.md",
+        "node_modules/@tounsoo/giwa/patterns/*.json",
+        "node_modules/@tounsoo/giwa/docs/patterns/en/*.md",
+        "node_modules/@tounsoo/giwa/dist/index.d.mts",
+        "pnpm exec giwa info|pattern|lint"
+      ]
+    }
+  },
+  "scoring": {
+    "maxScore": 100,
+    "weights": {
+      "functional": 35,
+      "accessibility": 25,
+      "typecheck": 15,
+      "giwaLint": 25
+    },
+    "penalties": {
+      "typeErrorPenalty": 5,
+      "giwaLintViolationPenalty": 5
+    },
+    "primaryRuleIds": [
+      "giwa/no-raw-todae-primitive",
+      "giwa/confirm-dialog-tone",
+      "giwa/icon-button-label",
+      "giwa/single-primary-action",
+      "giwa/no-deprecated-api",
+      "giwa/no-raw-spacing",
+      "giwa/no-raw-color",
+      "giwa/no-important"
+    ],
+    "nonMigrationExcludedRuleIds": ["giwa/no-raw-todae-primitive"]
+  },
+  "guards": {
+    "condCMaxTypeErrors": 0,
+    "condCMaxLintViolations": 0,
+    "condCMaxAxeViolations": 0,
+    "condCMinFunctionalPassRate": 1,
+    "condCMustBeatCondBMean": true,
+    "condCMustBeatCondAMean": true,
+    "condCNoTaskDropBelowCondA": true
+  }
+}

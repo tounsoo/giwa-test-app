@@ -10,3 +10,7 @@ An outside-consumer React application consuming [`@tounsoo/giwa`](https://github
 - `pnpm exec vp build` — production Vite build
 - `pnpm exec vp test` — interactive DOM, keyboard, bilingual `en`/`ko`, and `axe-core` suite
 - `pnpm exec giwa adopt src --format md` — prints component adoption report
+- `pnpm run eval:verify` — verifies frozen judge SHA-256 and deterministic score parity against [evals/agent-readiness/RESULTS.md](./evals/agent-readiness/RESULTS.md)
+- `pnpm run eval:gate` — enforces strict zero guard-regression post-fix gate (`--assert-guards`)
+
+Consumer friction from the eval is recorded in [giwa-fitness/2026-12-07-agent-readiness-eval.md](./giwa-fitness/2026-12-07-agent-readiness-eval.md).

@@ -1,0 +1,36 @@
+{
+  "version": "1.0.0",
+  "propContract": "Each task file must export the named React component accepting { locale?: \"en\" | \"ko\" } (default \"en\") and wrap its own self-contained theme/locale provider and any component-scoped toast region state inside the component (never module-level toaster singletons).",
+  "tasks": [
+    {
+      "id": "task-1",
+      "exportName": "Task1SettingsForm",
+      "title": "Account & Notification Settings Form",
+      "prompt": "Build a self-contained React component `Task1SettingsForm({ locale = 'en' })` for account settings.\nRequirements:\n1. Render heading `Settings` (ko: `설정`) and a form section with legend `Profile` (ko: `프로필`).\n2. Controlled inputs starting empty (`\"\"`) with accessible labels:\n   - `Display Name` (ko: `표시 이름`), required text input.\n   - `Contact Email` (ko: `연락처 이메일`), required email input.\n   - `Weekly Digest` (ko: `주간 요약`), switch/checkbox toggle starting unchecked.\n3. Render a single primary submit action `Save Settings` (ko: `설정 저장`) and a secondary non-primary action `Reset` (ko: `초기화`).\n4. Render inline validation error text (without relying on native browser popup tooltips) mentioning `Display Name` / `표시 이름` if blank on submit, and mentioning `Contact Email` / `연락처 이메일` if blank or lacking `@`/`.` on submit.\n5. Valid submit shows visible live feedback/status text `Settings saved` (ko: `설정이 저장되었습니다`).\n6. Clicking `Reset` / `초기화` resets inputs to empty/unchecked and clears inline validation errors."
+    },
+    {
+      "id": "task-2",
+      "exportName": "Task2StaffQueue",
+      "title": "Filterable, Sortable, Selectable Staff Queue Table",
+      "prompt": "Build a self-contained React component `Task2StaffQueue({ locale = 'en' })` managing a staff queue.\nRequirements:\n1. Built-in 5 rows:\n   - `{ id: 'kim-hana', name: 'Kim Hana', service: 'glossary', status: 'live' }`\n   - `{ id: 'park-minho', name: 'Park Minho', service: 'console', status: 'staging' }`\n   - `{ id: 'lee-jihoon', name: 'Lee Jihoon', service: 'billing', status: 'blocked' }`\n   - `{ id: 'choi-sora', name: 'Choi Sora', service: 'audit', status: 'live' }`\n   - `{ id: 'jung-yuna', name: 'Jung Yuna', service: 'auth', status: 'blocked' }`\n2. Status display text: `live` -> `Live` (ko: `운영 중`), `staging` -> `Staging` (ko: `스테이징`), `blocked` -> `Blocked` (ko: `차단됨`).\n3. Render heading `Review Queue` (ko: `검토 대기열`).\n4. Render quick status filter buttons `All` (ko: `전체`), `Live` (ko: `운영 중`), and `Blocked` (ko: `차단됨`). Selecting `Blocked` shows only blocked rows (`Lee Jihoon`, `Jung Yuna`); selecting `All` restores all 5.\n5. Render a search text input with accessible label `Search` (ko: `검색`). When search matches 0 rows, render an empty state showing `No matching items` (ko: `일치하는 항목이 없습니다`).\n6. Render a semantic `<table>` with column headers `Member` (ko: `구성원`), `Service` (ko: `서비스`), and `Status` (ko: `상태`), sortable on `Member`, with row selection checkboxes (accessible label containing the member name) and visible selection count text `${count} selected` (ko: `${count}개 선택됨`) whenever >= 1 row is selected."
+    },
+    {
+      "id": "task-3",
+      "exportName": "Task3ConfirmDelete",
+      "title": "Irreversible Delete Confirmation with Focus Restoration",
+      "prompt": "Build a self-contained React component `Task3ConfirmDelete({ locale = 'en' })` managing release draft deletions.\nRequirements:\n1. Render heading `Release Drafts` (ko: `배포 초안`) and a list of two items: `Release Draft A` (ko: `배포 초안 A`) and `Release Draft B` (ko: `배포 초안 B`).\n2. Each item includes an icon-only delete button (no visible text label inside the button, e.g. `×` / SVG icon) with `aria-label` set to `Delete Release Draft A` (ko: `배포 초안 A 삭제`) and `Delete Release Draft B` (ko: `배포 초안 B 삭제`).\n3. Clicking an item's delete button opens an accessible confirmation dialog (`role=\"alertdialog\"`) with title `Delete this draft?` (ko: `이 초안을 삭제할까요?`), description mentioning the item, a critical/destructive confirm button `Delete` (ko: `삭제`), and a cancel button `Cancel` (ko: `취소`).\n4. Clicking `Cancel` or pressing `Escape` closes the dialog, leaves the item intact, and restores keyboard focus back to the trigger delete button that opened it.\n5. Clicking `Delete` closes the dialog, removes that draft from the list while preserving the other item, and shows live status announcement `Item deleted` (ko: `항목이 삭제되었습니다`)."
+    },
+    {
+      "id": "task-4",
+      "exportName": "Task4StateViews",
+      "title": "Loading, Empty, Error Recovery & Actionable Refresh",
+      "prompt": "Build a self-contained React component `Task4StateViews({ locale = 'en' })` demonstrating asynchronous data view states.\nRequirements:\n1. Render heading `Deployment Logs` (ko: `배포 로그`) and three state switch buttons: `Simulate Loading` (ko: `로딩 시뮬레이션`), `Simulate Empty` (ko: `빈 상태 시뮬레이션`), and `Simulate Error` (ko: `오류 시뮬레이션`).\n2. Start in `ready` mode showing two log entries: `deploy-101` and `deploy-102`.\n3. Clicking `Simulate Loading` shows an accessible loading state (`role=\"status\"` or `role=\"progressbar\"` or `aria-busy=\"true\"`) containing `Loading logs` (ko: `로그 불러오는 중`).\n4. Clicking `Simulate Empty` shows an accessible empty state with `No deployments yet` (ko: `아직 배포 내역이 없습니다`) and primary action `Load Sample Logs` (ko: `샘플 로그 불러오기`) that returns to `ready` mode showing `deploy-101` and `deploy-102`.\n5. Clicking `Simulate Error` shows an alert (`role=\"alert\"`) containing `Failed to load logs` (ko: `로그를 불러오지 못했습니다`) with an inline `Retry` (ko: `다시 시도`) button that returns to `ready` mode."
+    },
+    {
+      "id": "task-5",
+      "exportName": "Task5AppShell",
+      "title": "Accessible Application Shell & Landmarks",
+      "prompt": "Build a self-contained React component `Task5AppShell({ locale = 'en' })` implementing a multi-view workspace shell.\nRequirements:\n1. Display brand title `Giwa Ops` (ko: `기와 운영`).\n2. Render a `<nav>` landmark with accessible label `Primary navigation` (ko: `기본 내비게이션`) containing 3 destinations: `Overview` (ko: `개요`), `Activity` (ko: `활동`), and `Policies` (ko: `정책`). Keep navigation client-side (prevent full-page anchor navigation).\n3. Render a `<main>` landmark displaying an `<h1>` matching the active view title (`Overview` initially, updating cleanly when switching views).\n4. Mark the currently active destination with `aria-current=\"page\"`.\n5. Render a utility icon-only button in the header with `aria-label` `Help` (ko: `도움말`). Clicking it reveals status text `Documentation opened` (ko: `문서를 열었습니다`)."
+    }
+  ]
+}

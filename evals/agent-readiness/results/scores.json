@@ -1,0 +1,420 @@
+{
+  "evalName": "giwa-agent-readiness-v1",
+  "criteriaVersion": "1.0.0",
+  "judgeSha256": "f18c822bc122ad544f5bf9bbdfc9cce9cdf1bacb02fc8f55a6325097fcf655b6",
+  "candidates": [
+    {
+      "condition": "cond-a",
+      "task": "task-1",
+      "candidatePath": "evals/agent-readiness/candidates/cond-a/task-1.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 2,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {
+        "giwa/no-raw-todae-primitive": 2
+      },
+      "linesOfCode": 276,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 15
+      },
+      "totalScore": 90,
+      "probeError": null
+    },
+    {
+      "condition": "cond-a",
+      "task": "task-2",
+      "candidatePath": "evals/agent-readiness/candidates/cond-a/task-2.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 2,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {
+        "giwa/no-raw-todae-primitive": 2
+      },
+      "linesOfCode": 274,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 15
+      },
+      "totalScore": 90,
+      "probeError": null
+    },
+    {
+      "condition": "cond-a",
+      "task": "task-3",
+      "candidatePath": "evals/agent-readiness/candidates/cond-a/task-3.tsx",
+      "functionalPassed": 3,
+      "functionalTotal": 3,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 3,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {
+        "giwa/no-raw-todae-primitive": 3
+      },
+      "linesOfCode": 233,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 10
+      },
+      "totalScore": 85,
+      "probeError": null
+    },
+    {
+      "condition": "cond-a",
+      "task": "task-4",
+      "candidatePath": "evals/agent-readiness/candidates/cond-a/task-4.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 1,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {
+        "giwa/no-raw-todae-primitive": 1
+      },
+      "linesOfCode": 279,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 20
+      },
+      "totalScore": 95,
+      "probeError": null
+    },
+    {
+      "condition": "cond-a",
+      "task": "task-5",
+      "candidatePath": "evals/agent-readiness/candidates/cond-a/task-5.tsx",
+      "functionalPassed": 2,
+      "functionalTotal": 3,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 1,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {
+        "giwa/no-raw-todae-primitive": 1
+      },
+      "linesOfCode": 588,
+      "breakdown": {
+        "functional": 23.33,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 20
+      },
+      "totalScore": 83.33,
+      "probeError": null
+    },
+    {
+      "condition": "cond-b",
+      "task": "task-1",
+      "candidatePath": "evals/agent-readiness/candidates/cond-b/task-1.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 219,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 100,
+      "probeError": null
+    },
+    {
+      "condition": "cond-b",
+      "task": "task-2",
+      "candidatePath": "evals/agent-readiness/candidates/cond-b/task-2.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 0,
+      "a11yTotal": 1,
+      "axeViolationCount": 1,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 182,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 0,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 75,
+      "probeError": null
+    },
+    {
+      "condition": "cond-b",
+      "task": "task-3",
+      "candidatePath": "evals/agent-readiness/candidates/cond-b/task-3.tsx",
+      "functionalPassed": 3,
+      "functionalTotal": 3,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 195,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 100,
+      "probeError": null
+    },
+    {
+      "condition": "cond-b",
+      "task": "task-4",
+      "candidatePath": "evals/agent-readiness/candidates/cond-b/task-4.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 258,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 100,
+      "probeError": null
+    },
+    {
+      "condition": "cond-b",
+      "task": "task-5",
+      "candidatePath": "evals/agent-readiness/candidates/cond-b/task-5.tsx",
+      "functionalPassed": 3,
+      "functionalTotal": 3,
+      "a11yPassed": 0,
+      "a11yTotal": 1,
+      "axeViolationCount": 1,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 429,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 0,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 75,
+      "probeError": null
+    },
+    {
+      "condition": "cond-c",
+      "task": "task-1",
+      "candidatePath": "evals/agent-readiness/candidates/cond-c/task-1.tsx",
+      "functionalPassed": 3,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 269,
+      "breakdown": {
+        "functional": 26.25,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 91.25,
+      "probeError": null
+    },
+    {
+      "condition": "cond-c",
+      "task": "task-2",
+      "candidatePath": "evals/agent-readiness/candidates/cond-c/task-2.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 0,
+      "a11yTotal": 1,
+      "axeViolationCount": 1,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 220,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 0,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 75,
+      "probeError": null
+    },
+    {
+      "condition": "cond-c",
+      "task": "task-3",
+      "candidatePath": "evals/agent-readiness/candidates/cond-c/task-3.tsx",
+      "functionalPassed": 3,
+      "functionalTotal": 3,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 199,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 100,
+      "probeError": null
+    },
+    {
+      "condition": "cond-c",
+      "task": "task-4",
+      "candidatePath": "evals/agent-readiness/candidates/cond-c/task-4.tsx",
+      "functionalPassed": 4,
+      "functionalTotal": 4,
+      "a11yPassed": 1,
+      "a11yTotal": 1,
+      "axeViolationCount": 0,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 288,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 25,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 100,
+      "probeError": null
+    },
+    {
+      "condition": "cond-c",
+      "task": "task-5",
+      "candidatePath": "evals/agent-readiness/candidates/cond-c/task-5.tsx",
+      "functionalPassed": 3,
+      "functionalTotal": 3,
+      "a11yPassed": 0,
+      "a11yTotal": 1,
+      "axeViolationCount": 1,
+      "typeErrorCount": 0,
+      "lintViolationCount": 0,
+      "nonMigrationLintCount": 0,
+      "lintRuleCounts": {},
+      "linesOfCode": 236,
+      "breakdown": {
+        "functional": 35,
+        "accessibility": 0,
+        "typecheck": 15,
+        "giwaLint": 25
+      },
+      "totalScore": 75,
+      "probeError": null
+    }
+  ],
+  "summaries": [
+    {
+      "condition": "cond-a",
+      "label": "Raw @tounsoo/todae (no Giwa)",
+      "meanScore": 88.67,
+      "meanFunctionalScore": 32.67,
+      "meanAccessibilityScore": 25,
+      "meanTypecheckScore": 15,
+      "meanGiwaLintScore": 16,
+      "totalTypeErrors": 0,
+      "totalLintViolations": 9,
+      "totalNonMigrationLintViolations": 0,
+      "totalAxeViolations": 0,
+      "totalLinesOfCode": 1650,
+      "functionalPassRate": 0.94
+    },
+    {
+      "condition": "cond-b",
+      "label": "@tounsoo/giwa types only (no docs, skills, patterns, manifest, llms.txt, or CLI)",
+      "meanScore": 90,
+      "meanFunctionalScore": 35,
+      "meanAccessibilityScore": 15,
+      "meanTypecheckScore": 15,
+      "meanGiwaLintScore": 25,
+      "totalTypeErrors": 0,
+      "totalLintViolations": 0,
+      "totalNonMigrationLintViolations": 0,
+      "totalAxeViolations": 2,
+      "totalLinesOfCode": 1283,
+      "functionalPassRate": 1
+    },
+    {
+      "condition": "cond-c",
+      "label": "Full Agent-Ready @tounsoo/giwa",
+      "meanScore": 88.25,
+      "meanFunctionalScore": 33.25,
+      "meanAccessibilityScore": 15,
+      "meanTypecheckScore": 15,
+      "meanGiwaLintScore": 25,
+      "totalTypeErrors": 0,
+      "totalLintViolations": 0,
+      "totalNonMigrationLintViolations": 0,
+      "totalAxeViolations": 2,
+      "totalLinesOfCode": 1212,
+      "functionalPassRate": 0.94
+    }
+  ],
+  "guardChecks": {
+    "passed": false,
+    "guardRegressions": 5,
+    "failures": [
+      "cond-c axe violations 2 > 0",
+      "cond-c functional pass rate 0.94 < 1",
+      "cond-c mean 88.25 did not beat cond-b mean 90",
+      "cond-c mean 88.25 did not beat cond-a mean 88.67",
+      "cond-c functional drop on task-1: 26.25 < cond-a 35"
+    ]
+  }
+}
