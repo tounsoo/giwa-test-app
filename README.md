@@ -1,10 +1,10 @@
 # giwa-test-app — Staff Console & Agent-Readiness Eval
 
-An outside-consumer React application consuming [`@tounsoo/giwa`](https://github.com/tounsoo/giwa) from its packed tarball (matching npm distribution) alongside pinned `@tounsoo/todae@0.13.0`.
+An outside-consumer React application consuming standalone [`@tounsoo/giwa`](https://github.com/tounsoo/giwa) from its packed tarball (matching npm distribution) with `@tounsoo/giwa/styles.css` and zero runtime `@tounsoo/todae` dependency (`@tounsoo/todae@0.13.0` remains in `devDependencies` strictly to keep the frozen `cond-a` raw-Todae eval benchmark runnable).
 
 ## Commands
 
-- `pnpm exec giwa doctor --json` — verifies exact Todae pin, stylesheet cascade order, and linter coverage
+- `pnpm exec giwa doctor --json` — verifies standalone setup, stylesheet layer cascade, and linter coverage
 - `pnpm exec giwa lint src` — runs linter-agnostic **Rule Core** across TS/TSX & CSS
 - `pnpm exec vp check --deny-warnings` — Oxfmt + Oxlint (`giwaLint`) + strict TS check
 - `pnpm exec vp build` — production Vite build
