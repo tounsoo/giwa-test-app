@@ -42,6 +42,7 @@ import {
   type FilterFacet,
   type FilterValues,
   type GiwaLocale,
+  type GiwaStatus,
   type StepsStatus,
 } from "@tounsoo/giwa";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
@@ -165,13 +166,15 @@ export function StaffConsole({
     [inspectedRowId, queueRows],
   );
 
+  const langLabelByCode = useMemo(
+    () => new Map<string, string>(t.langOptions.map((opt) => [opt.value, opt.label])),
+    [t.langOptions],
+  );
+
   const inspectedLangLabel = useMemo(() => {
     if (!inspectedRow) return "";
-    return (
-      t.langOptions.find((opt) => opt.value === inspectedRow.language)?.label ??
-      inspectedRow.language.toUpperCase()
-    );
-  }, [inspectedRow, t.langOptions]);
+    return langLabelByCode.get(inspectedRow.language) ?? inspectedRow.language.toUpperCase();
+  }, [inspectedRow, langLabelByCode]);
 
   function handleNewJobOpenChange(nextOpen: boolean) {
     setNewJobOpen(nextOpen);
@@ -196,8 +199,8 @@ export function StaffConsole({
         key: "language",
         header: t.colLang,
         sortable: true,
-        sortValue: (row) => row.language,
-        cell: (row) => row.language.toUpperCase(),
+        sortValue: (row) => langLabelByCode.get(row.language) ?? row.language.toUpperCase(),
+        cell: (row) => langLabelByCode.get(row.language) ?? row.language.toUpperCase(),
       },
       {
         key: "status",
@@ -262,7 +265,7 @@ export function StaffConsole({
         ),
       },
     ],
-    [locale, staffToaster, t],
+    [langLabelByCode, locale, staffToaster, t],
   );
 
   function handleFiltersChange(next: FilterValues) {
@@ -431,13 +434,22 @@ export function StaffConsole({
     [t, handleToggleLocale],
   );
 
+  const headerStatus: GiwaStatus =
+    runtimeMode === "error"
+      ? "blocked"
+      : runtimeMode === "loading"
+        ? "staging"
+        : runtimeMode === "empty"
+          ? "draft"
+          : "live";
+
   return (
     <GiwaProvider locale={locale} appearance={appearance}>
       <AppShell
         brand={t.brand}
         headerActions={
           <div className="staff-console-toolbar">
-            <StatusBadge status={runtimeMode === "error" ? "blocked" : "live"} />
+            <StatusBadge status={headerStatus} />
             <Button onClick={() => setPaletteOpen(true)}>{t.commandTrigger}</Button>
             <Button onClick={handleToggleLocale}>{t.localeToggle}</Button>
             <IconButton

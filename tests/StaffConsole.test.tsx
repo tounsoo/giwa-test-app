@@ -64,7 +64,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.clear(searchBox);
   });
 
-  it("supports FilterBar active chips, individual removal, Clear all focus handoff, and conflicting filter EmptyState with 0 axe violations", async () => {
+  it("supports FilterBar active chips, individual removal, and Clear all focus handoff with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -81,8 +81,13 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(screen.getByRole("button", { name: "Clear all" }));
     expect(screen.queryByText("Status: Staging")).not.toBeInTheDocument();
     expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
+  });
 
-    await user.click(statusFacetBtn);
+  it("supports FilterBar conflicting filter EmptyState and filter reset recovery with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Status" }));
     await user.click(await screen.findByRole("menuitemcheckbox", { name: "Staging" }));
     await user.keyboard("{Escape}");
     await user.click(within(screen.getByRole("toolbar")).getByRole("button", { name: "Language" }));
@@ -96,7 +101,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
   });
 
-  it("supports dark appearance axe check, visible toast axe check, and bidirectional ko/en queue localization", async () => {
+  it("supports dark appearance toggle with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -106,6 +111,16 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Switch to light appearance" }));
     expect(view.container.querySelector('[data-appearance="light"]')).not.toBeNull();
+  });
+
+  it("supports visible toast and bidirectional ko/en queue localization with localized DataTable language cells and 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByText("English").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Korean").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Spanish").length).toBeGreaterThan(0);
 
     const refreshBtn = screen.getByRole("button", { name: "Refresh queue" });
     await user.click(refreshBtn);
@@ -118,6 +133,9 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다음" })).toBeInTheDocument();
     expect(screen.getAllByText("운영 중").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("영어").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("한국어").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("스페인어").length).toBeGreaterThan(0);
     await user.click(screen.getByRole("button", { name: "English (EN)" }));
     expect(
       screen.getByRole("heading", { level: 1, name: "Translation Queue" }),
@@ -146,6 +164,8 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
 
     await user.click(queueLink);
     expect(queueLink).toHaveAttribute("aria-current", "page");
+    expect(onboardingLink).not.toHaveAttribute("aria-current");
+    expect(window.location.hash).toBe(initialHash);
 
     const refreshBtn = screen.getByRole("button", { name: "Refresh queue" });
     await user.click(
@@ -174,7 +194,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(collapseNavBtn).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("supports Glossary & Settings validation alerts, bilingual en/ko Danger Zone ConfirmDialog, and Escape focus restoration with 0 axe violations", async () => {
+  it("supports Glossary & Settings validation alerts and Reset defaults recovery with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -190,7 +210,13 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Save glossary & settings" }));
     expect(await screen.findByText("Glossary & settings saved")).toBeInTheDocument();
+  });
 
+  it("supports bilingual ko/en Danger Zone ConfirmDialog and Escape focus restoration with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     const koPurgeBtn = screen.getByRole("button", { name: "방송실 임시 데이터 삭제" });
     await user.click(koPurgeBtn);
@@ -249,34 +275,79 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByRole("listitem", { current: "step" })).toHaveTextContent(
       "스테이징 송출 시작",
     );
+    if (stepsList instanceof HTMLOListElement) {
+      const stepItems = within(stepsList).getAllByRole("listitem");
+      expect(stepItems[0]).toHaveAttribute("data-status", "done");
+      expect(stepItems[1]).toHaveAttribute("data-status", "done");
+    }
 
     await user.click(screen.getByRole("button", { name: "온보딩 완료" }));
     expect(screen.queryByRole("listitem", { current: "step" })).not.toBeInTheDocument();
+    if (stepsList instanceof HTMLOListElement) {
+      const completedItems = within(stepsList).getAllByRole("listitem");
+      expect(completedItems[0]).toHaveAttribute("data-status", "done");
+      expect(completedItems[1]).toHaveAttribute("data-status", "done");
+      expect(completedItems[2]).toHaveAttribute("data-status", "done");
+    }
     expect(screen.getByText("방송실 온보딩이 완료되었습니다.")).toBeInTheDocument();
   });
 
-  it("supports Runtime States (LoadingState, EmptyState, ErrorState recovery) in ko and en with 0 axe violations", async () => {
+  it("supports Runtime States LoadingState and header StatusBadge staging transition in ko with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
     await user.click(screen.getByRole("link", { name: "Onboarding & States" }));
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
 
+    const header = screen.getByRole("button", { name: "English (EN)" }).closest("header");
+    expect(header).toBeInstanceOf(HTMLElement);
+    if (!(header instanceof HTMLElement)) return;
+    expect(within(header).getByText("운영 중")).toBeInTheDocument();
+
     await user.click(screen.getByRole("button", { name: "불러오는 중" }));
+    expect(within(header).getByText("스테이징")).toBeInTheDocument();
     expect(
       screen.getByRole("status", { name: "자막 중계기 상태를 확인하는 중..." }),
     ).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
+  });
+
+  it("supports Runtime States EmptyState and header StatusBadge draft transition in ko with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(screen.getByRole("link", { name: "Onboarding & States" }));
+    await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
+
+    const header = screen.getByRole("button", { name: "English (EN)" }).closest("header");
+    expect(header).toBeInstanceOf(HTMLElement);
+    if (!(header instanceof HTMLElement)) return;
 
     await user.click(screen.getByRole("button", { name: "빈 상태" }));
+    expect(within(header).getByText("초안")).toBeInTheDocument();
     expect(screen.getByText("활성 중계기 없음")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
+  });
+
+  it("supports Runtime States ErrorState, header StatusBadge blocked-to-live recovery, and ko/en toggle with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(screen.getByRole("link", { name: "Onboarding & States" }));
+    await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
+
+    const header = screen.getByRole("button", { name: "English (EN)" }).closest("header");
+    expect(header).toBeInstanceOf(HTMLElement);
+    if (!(header instanceof HTMLElement)) return;
 
     await user.click(screen.getByRole("button", { name: "오류" }));
+    expect(within(header).getByText("차단됨")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("자막 중계기 연결 끊김");
     expect((await axe.run(view.container)).violations).toEqual([]);
+
     await user.click(screen.getByRole("button", { name: "연결 재시도" }));
     expect(await screen.findByText("중계기 연결을 다시 시도했습니다")).toBeInTheDocument();
+    expect(within(header).getByText("운영 중")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.getByText("모든 기본 자막 중계기가 손실 없이 정상 연결되어 있습니다."),
@@ -286,6 +357,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Onboarding & Runtime States" }),
     ).toBeInTheDocument();
+    expect(within(header).getByText("Live")).toBeInTheDocument();
   });
 
   it("supports Banner navigation action and bilingual ko/en dismiss", async () => {
@@ -394,7 +466,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
   });
 
-  it("supports ActionMenu inspect details, ResponsiveSheet body, and Done/Escape focus restoration with 0 axe violations", async () => {
+  it("supports ActionMenu inspect details, ResponsiveSheet body, and Done focus restoration with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -420,7 +492,13 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: triggerName })).toHaveFocus();
     });
+  });
 
+  it("supports ActionMenu inspect details and Escape focus restoration", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const triggerName = "Actions for Early Morning Prayer — Isaiah 40";
     await user.click(screen.getByRole("button", { name: triggerName }));
     await user.click(await screen.findByRole("menuitem", { name: "Inspect details" }));
     await screen.findByRole("dialog", { name: "Early Morning Prayer — Isaiah 40" });
@@ -540,9 +618,9 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(strictGuardSwitch).not.toBeChecked();
   });
 
-  it("supports Glossary FileUpload rejections/removal and Accordion FAQ with 0 axe violations", async () => {
+  it("supports Glossary FileUpload rejections, bilingual ko/en errors, valid upload, and file removal", async () => {
     const user = userEvent.setup();
-    const view = render(<App />);
+    render(<App />);
 
     await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
 
@@ -572,6 +650,13 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
       await user.click(screen.getByRole("button", { name: "Remove t1.txt" }));
       expect(screen.queryByText("t1.txt")).not.toBeInTheDocument();
     }
+  });
+
+  it("supports Accordion FAQ expand/collapse and ko/en heading with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
 
     const faqSummary = screen.getByText("When does auto-publish run?");
     await user.click(faqSummary);
@@ -579,7 +664,6 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText(/Approved theological terms publish immediately/)).toBeVisible();
     await user.click(faqSummary);
     expect(faqSummary.closest("details")).not.toHaveAttribute("open");
-    expect((await axe.run(view.container)).violations).toEqual([]);
 
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     expect(
@@ -588,7 +672,12 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
   });
 
-  it("passes standalone outside-consumer giwa doctor, giwa lint, giwa adopt gates (34 opinionated components), and enforces zero @tounsoo/todae, @tounsoo/giwa/primitives, or .Root references", () => {
+  it("passes standalone outside-consumer giwa doctor, giwa lint, giwa adopt gates (34 opinionated components), IBM Plex fonts entry, and enforces zero @tounsoo/todae, @tounsoo/giwa/primitives, or .Root references", () => {
+    const indexHtml = readFileSync(resolve(ROOT, "index.html"), "utf8");
+    expect(indexHtml).toContain(
+      "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap",
+    );
+
     const sourceFiles = collectSourceFiles(resolve(ROOT, "src"));
     expect(sourceFiles.length).toBeGreaterThanOrEqual(6);
     for (const filePath of sourceFiles) {
