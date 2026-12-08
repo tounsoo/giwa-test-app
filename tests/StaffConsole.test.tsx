@@ -19,7 +19,7 @@ function collectSourceFiles(dir: string): string[] {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) {
       out.push(...collectSourceFiles(full));
-    } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+    } else if (/\.(ts|tsx|js|jsx|css)$/.test(entry.name)) {
       out.push(full);
     }
   }
@@ -449,12 +449,18 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect((await axe.run(view.container)).violations).toEqual([]);
   });
 
-  it("passes outside-consumer giwa doctor, giwa lint, giwa adopt gates (24 components), and enforces zero @tounsoo/todae JS imports across all src/ files", () => {
+  it("passes standalone outside-consumer giwa doctor, giwa lint, giwa adopt gates (24 components), and enforces zero @tounsoo/todae references across src/ and runtime dependencies", () => {
     const sourceFiles = collectSourceFiles(resolve(ROOT, "src"));
-    expect(sourceFiles.length).toBeGreaterThanOrEqual(5);
+    expect(sourceFiles.length).toBeGreaterThanOrEqual(6);
     for (const filePath of sourceFiles) {
       const content = readFileSync(filePath, "utf8");
-      expect(content).not.toMatch(/from\s+["']@tounsoo\/todae["']/);
+      expect(content, filePath).not.toContain("@tounsoo/todae");
+    }
+
+    const pkgRaw: unknown = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
+    expect(isRecord(pkgRaw) && isRecord(pkgRaw["dependencies"])).toBe(true);
+    if (isRecord(pkgRaw) && isRecord(pkgRaw["dependencies"])) {
+      expect("@tounsoo/todae" in pkgRaw["dependencies"]).toBe(false);
     }
 
     const giwaBin = resolve(ROOT, "node_modules/.bin/giwa");
@@ -467,13 +473,18 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(isRecord(doctorParsed) && doctorParsed["ok"]).toBe(true);
     if (isRecord(doctorParsed) && Array.isArray(doctorParsed["checks"])) {
       const statuses = new Map<string, unknown>();
+      const details = new Map<string, unknown>();
       for (const item of doctorParsed["checks"]) {
         if (isRecord(item) && typeof item["id"] === "string") {
           statuses.set(item["id"], item["status"]);
+          details.set(item["id"], item["detail"]);
         }
       }
       expect(statuses.get("todae-pin")).toBe("pass");
       expect(statuses.get("stylesheets")).toBe("pass");
+      expect(details.get("stylesheets")).toEqual(
+        expect.stringContaining("Self-contained @tounsoo/giwa/styles.css"),
+      );
     }
 
     const lintRaw = execFileSync(giwaBin, ["lint", "src", "--json"], {

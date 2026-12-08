@@ -14,9 +14,9 @@ Before writing UI components or CSS here, consult the installed npm surfaces in 
 
 ## Rules & Enforcers
 
-| Rule                                                                                                                               | Enforcer                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Exact `@tounsoo/todae` pin (`0.13.0`) + strict CSS cascade (`todae.css` -> `giwa/tokens.css` -> `giwa/styles.css` -> `@layer app`) | `pnpm exec giwa doctor --json`                                   |
-| Giwa lint rules (TS/TSX + CSS tokens + `!important`) with zero diagnostics                                                         | `pnpm exec giwa lint src` + `pnpm exec vp check --deny-warnings` |
-| Bilingual `en`/`ko` and `axe-core` zero violations                                                                                 | `pnpm exec vp test`                                              |
-| Log consumer friction with `@tounsoo/giwa`                                                                                         | `giwa-fitness/<YYYY-MM-DD>-<task>.md`                            |
+| Rule                                                                                                                                            | Enforcer                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Standalone `@tounsoo/giwa` setup + self-contained `@tounsoo/giwa/styles.css` before `@layer app` (zero direct `@tounsoo/todae` runtime imports) | `pnpm exec giwa doctor --json`                                   |
+| Giwa lint rules (TS/TSX + CSS tokens + `!important`) with zero diagnostics                                                                      | `pnpm exec giwa lint src` + `pnpm exec vp check --deny-warnings` |
+| Bilingual `en`/`ko` and `axe-core` zero violations                                                                                              | `pnpm exec vp test`                                              |
+| Log consumer friction with `@tounsoo/giwa`                                                                                                      | `giwa-fitness/<YYYY-MM-DD>-<task>.md`                            |
