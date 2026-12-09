@@ -117,6 +117,7 @@ export function StaffConsole({
   const [newJobTitle, setNewJobTitle] = useState("");
   const [newJobError, setNewJobError] = useState<string | undefined>(undefined);
   const newJobButtonRef = useRef<HTMLButtonElement | null>(null);
+  const newJobDialogRef = useRef<HTMLDialogElement | null>(null);
   const nextJobIdRef = useRef(1);
   const [inspectedRowId, setInspectedRowId] = useState<string | null>(null);
   const [inspectOpen, setInspectOpen] = useState(false);
@@ -177,6 +178,7 @@ export function StaffConsole({
     if (!nextOpen) {
       setNewJobTitle("");
       setNewJobError(undefined);
+      newJobDialogRef.current?.querySelector("form")?.reset();
     }
   }
 
@@ -307,9 +309,7 @@ export function StaffConsole({
         wordCount: 850,
       },
     ]);
-    setNewJobTitle("");
-    setNewJobError(undefined);
-    setNewJobOpen(false);
+    handleNewJobOpenChange(false);
     staffToaster.add({ tone: "success", title: t.newJobCreatedToast(trimmed) });
   }
 
@@ -576,6 +576,7 @@ export function StaffConsole({
               />
 
               <FormDialog
+                ref={newJobDialogRef}
                 open={newJobOpen}
                 onOpenChange={handleNewJobOpenChange}
                 restoreFocusRef={newJobButtonRef}
@@ -592,6 +593,7 @@ export function StaffConsole({
                   id="console-new-job-title"
                 >
                   <TextInput
+                    name="serviceTitle"
                     value={newJobTitle}
                     onValueChange={(nextValue) => {
                       setNewJobTitle(nextValue);
