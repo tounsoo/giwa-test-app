@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -154,45 +154,16 @@ function loadCompilerOptions(): ts.CompilerOptions {
   return parsed.options;
 }
 
-type TypeErrorCounter = (candidateAbsPath: string) => number;
-
-function createTypeErrorCounter(options: ts.CompilerOptions): TypeErrorCounter {
-  const host = ts.createCompilerHost(options);
-  const sharedSourceFiles = new Map<string, ts.SourceFile>();
-  const originalGetSourceFile = host.getSourceFile.bind(host);
-  const candidateSegment = `${path.sep}candidates${path.sep}`;
-
-  host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) => {
-    if (!fileName.includes(candidateSegment)) {
-      const cached = sharedSourceFiles.get(fileName);
-      if (cached) return cached;
-    }
-    const sourceFile = originalGetSourceFile(
-      fileName,
-      languageVersion,
-      onError,
-      shouldCreateNewSourceFile,
-    );
-    if (!fileName.includes(candidateSegment) && sourceFile) {
-      sharedSourceFiles.set(fileName, sourceFile);
-    }
-    return sourceFile;
-  };
-
+function countTypeErrors(candidateAbsPath: string, options: ts.CompilerOptions): number {
+  if (!existsSync(candidateAbsPath)) {
+    return 1;
+  }
   const viteEnvPath = path.join(REPO_ROOT, "src/vite-env.d.ts");
-  let previousProgram: ts.Program | undefined;
-
-  return (candidateAbsPath: string): number => {
-    if (!existsSync(candidateAbsPath)) {
-      return 1;
-    }
-    const files = existsSync(viteEnvPath) ? [candidateAbsPath, viteEnvPath] : [candidateAbsPath];
-    const program = ts.createProgram(files, options, host, previousProgram);
-    previousProgram = program;
-    const sourceFile = program.getSourceFile(candidateAbsPath);
-    const diagnostics = ts.getPreEmitDiagnostics(program, sourceFile);
-    return diagnostics.length;
-  };
+  const files = existsSync(viteEnvPath) ? [candidateAbsPath, viteEnvPath] : [candidateAbsPath];
+  const program = ts.createProgram(files, options);
+  const sourceFile = program.getSourceFile(candidateAbsPath);
+  const diagnostics = ts.getPreEmitDiagnostics(program, sourceFile);
+  return diagnostics.length;
 }
 
 function countLinesOfCode(source: string): number {
@@ -209,7 +180,6 @@ interface VitestAssertion {
 }
 
 interface VitestSuite {
-  readonly name?: string;
   readonly status?: string;
   readonly message?: string;
   readonly assertionResults?: readonly VitestAssertion[];
@@ -219,204 +189,133 @@ interface VitestJsonReport {
   readonly testResults?: readonly VitestSuite[];
 }
 
-function makeFallbackErrorOutcome(
-  fallback: { readonly func: number; readonly a11y: number },
-  probeError: string,
-): ProbeOutcome {
-  return {
-    functionalPassed: 0,
-    functionalTotal: fallback.func,
-    a11yPassed: 0,
-    a11yTotal: fallback.a11y,
-    axeViolationCount: fallback.a11y,
-    probeError,
-  };
-}
+async function runProbe(condition: ConditionId, task: TaskId): Promise<ProbeOutcome> {
+  const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
+  const candidateAbs = path.join(REPO_ROOT, candidateRel);
+  const probeRel = `evals/agent-readiness/probes/${task}.probe.tsx`;
+  const fallback = FALLBACK_TEST_COUNTS[task];
 
-function parseSuiteOutcome(
-  suite: VitestSuite | undefined,
-  candidateRel: string,
-  fallback: { readonly func: number; readonly a11y: number },
-): ProbeOutcome {
-  if (!suite) {
-    return makeFallbackErrorOutcome(fallback, `Zero probe assertions ran for ${candidateRel}`);
-  }
-
-  const suiteErrors: string[] = [];
-  if (suite.status === "failed" && (suite.assertionResults?.length ?? 0) === 0) {
-    suiteErrors.push(suite.message ?? "Suite transform or import failure");
-  }
-
-  const assertions = suite.assertionResults ?? [];
-  if (assertions.length === 0) {
-    return makeFallbackErrorOutcome(
-      fallback,
-      suiteErrors.join(" | ") || `Zero probe assertions ran for ${candidateRel}`,
-    );
-  }
-
-  let functionalPassed = 0;
-  let functionalTotal = 0;
-  let a11yPassed = 0;
-  let a11yTotal = 0;
-  let axeViolationCount = 0;
-
-  for (const assertion of assertions) {
-    const title = assertion.title ?? "";
-    const passed = assertion.status === "passed";
-    if (title.startsWith("[a11y]")) {
-      a11yTotal += 1;
-      if (passed) {
-        a11yPassed += 1;
-      } else {
-        const joined = (assertion.failureMessages ?? []).join("\n");
-        const match = /AXE_VIOLATION_COUNT:(\d+)/.exec(joined);
-        axeViolationCount += match?.[1] ? Number(match[1]) : 1;
-      }
-    } else {
-      functionalTotal += 1;
-      if (passed) {
-        functionalPassed += 1;
-      }
-    }
-  }
-
-  return {
-    functionalPassed,
-    functionalTotal,
-    a11yPassed,
-    a11yTotal,
-    axeViolationCount,
-    probeError: suiteErrors.length > 0 ? suiteErrors.join(" | ") : null,
-  };
-}
-
-async function runConditionProbes(
-  condition: ConditionId,
-): Promise<ReadonlyMap<TaskId, ProbeOutcome>> {
-  const outcomes = new Map<TaskId, ProbeOutcome>();
-  const presentTasks: TaskId[] = [];
-
-  for (const task of TASKS) {
-    const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
-    const candidateAbs = path.join(REPO_ROOT, candidateRel);
-    if (!existsSync(candidateAbs)) {
-      outcomes.set(
-        task,
-        makeFallbackErrorOutcome(
-          FALLBACK_TEST_COUNTS[task],
-          `Missing candidate file: ${candidateRel}`,
-        ),
-      );
-    } else {
-      presentTasks.push(task);
-    }
-  }
-
-  if (presentTasks.length === 0) {
-    return outcomes;
+  if (!existsSync(candidateAbs)) {
+    return {
+      functionalPassed: 0,
+      functionalTotal: fallback.func,
+      a11yPassed: 0,
+      a11yTotal: fallback.a11y,
+      axeViolationCount: fallback.a11y,
+      probeError: `Missing candidate file: ${candidateRel}`,
+    };
   }
 
   const tempDir = mkdtempSync(path.join(tmpdir(), "giwa-eval-probe-"));
-  const configFile = path.join(tempDir, `${condition}.config.mjs`);
-  const outputFile = path.join(tempDir, `${condition}.json`);
+  const outputFile = path.join(tempDir, `${condition}-${task}.json`);
   const vpBin = path.join(REPO_ROOT, "node_modules/.bin/vp");
-  const includeFiles = presentTasks.map((task) =>
-    path.join(REPO_ROOT, `evals/agent-readiness/probes/${task}.probe.tsx`),
-  );
-
-  const configSource = [
-    'import path from "node:path";',
-    `const REPO_ROOT = ${JSON.stringify(REPO_ROOT)};`,
-    `const CONDITION = ${JSON.stringify(condition)};`,
-    "export default {",
-    "  plugins: [",
-    "    {",
-    '      name: "giwa-eval-candidate-resolver",',
-    '      enforce: "pre",',
-    "      resolveId(source, importer) {",
-    '        if (source !== "@eval-candidate" || !importer) return null;',
-    '        const cleanImporter = importer.split("?")[0] ?? importer;',
-    "        const match = /(task-\\d+)\\.probe\\.tsx$/.exec(cleanImporter);",
-    "        if (!match?.[1]) return null;",
-    '        return path.join(REPO_ROOT, "evals/agent-readiness/candidates", CONDITION, `${match[1]}.tsx`);',
-    "      },",
-    "    },",
-    "  ],",
-    "  test: {",
-    "    isolate: false,",
-    "    maxWorkers: 1,",
-    "    fileParallelism: false,",
-    '    environment: "jsdom",',
-    `    setupFiles: [${JSON.stringify(path.join(REPO_ROOT, "tests/setup.ts"))}],`,
-    `    include: ${JSON.stringify(includeFiles)},`,
-    "  },",
-    "};",
-    "",
-  ].join("\n");
 
   try {
-    writeFileSync(configFile, configSource, "utf8");
-
     try {
       await execFileAsync(
         vpBin,
-        ["test", "--config", configFile, "--reporter=json", `--outputFile=${outputFile}`],
+        [
+          "test",
+          "--config",
+          "evals/agent-readiness/vitest.probe.config.ts",
+          "--reporter=json",
+          `--outputFile=${outputFile}`,
+          probeRel,
+        ],
         {
           cwd: REPO_ROOT,
+          env: {
+            ...process.env,
+            EVAL_CANDIDATE_PATH: candidateAbs,
+          },
           maxBuffer: 10 * 1024 * 1024,
-          timeout: 180_000,
+          timeout: 120_000,
         },
       );
     } catch {
-      // Non-zero exit is expected whenever any test assertion inside a probe fails.
+      // Non-zero exit is expected whenever any test assertion inside the probe fails.
     }
 
     if (!existsSync(outputFile)) {
-      for (const task of presentTasks) {
-        const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
-        outcomes.set(
-          task,
-          makeFallbackErrorOutcome(
-            FALLBACK_TEST_COUNTS[task],
-            `Vitest did not emit JSON report for ${candidateRel}`,
-          ),
-        );
-      }
-      return outcomes;
+      return {
+        functionalPassed: 0,
+        functionalTotal: fallback.func,
+        a11yPassed: 0,
+        a11yTotal: fallback.a11y,
+        axeViolationCount: fallback.a11y,
+        probeError: `Vitest did not emit JSON report for ${candidateRel}`,
+      };
     }
 
     const report = JSON.parse(readFileSync(outputFile, "utf8")) as VitestJsonReport;
-    const suiteByTask = new Map<TaskId, VitestSuite>();
+    const assertions: VitestAssertion[] = [];
+    const suiteErrors: string[] = [];
+
     for (const suite of report.testResults ?? []) {
-      const cleanName = (suite.name ?? "").split("?")[0] ?? suite.name ?? "";
-      const match = /(task-\d+)\.probe\.tsx$/.exec(cleanName);
-      if (match?.[1]) {
-        suiteByTask.set(match[1] as TaskId, suite);
+      if (suite.status === "failed" && (suite.assertionResults?.length ?? 0) === 0) {
+        suiteErrors.push(suite.message ?? "Suite transform or import failure");
+      }
+      for (const assertion of suite.assertionResults ?? []) {
+        assertions.push(assertion);
       }
     }
 
-    for (const task of presentTasks) {
-      const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
-      outcomes.set(
-        task,
-        parseSuiteOutcome(suiteByTask.get(task), candidateRel, FALLBACK_TEST_COUNTS[task]),
-      );
+    if (assertions.length === 0) {
+      return {
+        functionalPassed: 0,
+        functionalTotal: fallback.func,
+        a11yPassed: 0,
+        a11yTotal: fallback.a11y,
+        axeViolationCount: fallback.a11y,
+        probeError: suiteErrors.join(" | ") || `Zero probe assertions ran for ${candidateRel}`,
+      };
     }
 
-    return outcomes;
+    let functionalPassed = 0;
+    let functionalTotal = 0;
+    let a11yPassed = 0;
+    let a11yTotal = 0;
+    let axeViolationCount = 0;
+
+    for (const assertion of assertions) {
+      const title = assertion.title ?? "";
+      const passed = assertion.status === "passed";
+      if (title.startsWith("[a11y]")) {
+        a11yTotal += 1;
+        if (passed) {
+          a11yPassed += 1;
+        } else {
+          const joined = (assertion.failureMessages ?? []).join("\n");
+          const match = /AXE_VIOLATION_COUNT:(\d+)/.exec(joined);
+          axeViolationCount += match?.[1] ? Number(match[1]) : 1;
+        }
+      } else {
+        functionalTotal += 1;
+        if (passed) {
+          functionalPassed += 1;
+        }
+      }
+    }
+
+    return {
+      functionalPassed,
+      functionalTotal,
+      a11yPassed,
+      a11yTotal,
+      axeViolationCount,
+      probeError: suiteErrors.length > 0 ? suiteErrors.join(" | ") : null,
+    };
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }
 }
 
-function scoreCandidate(
+async function scoreCandidate(
   condition: ConditionId,
   task: TaskId,
   criteria: JudgeCriteria,
-  typeErrorCount: number,
-  probe: ProbeOutcome,
-): CandidateScore {
+  compilerOptions: ts.CompilerOptions,
+): Promise<CandidateScore> {
   const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
   const candidateAbs = path.join(REPO_ROOT, candidateRel);
   const source = existsSync(candidateAbs) ? readFileSync(candidateAbs, "utf8") : "";
@@ -432,7 +331,9 @@ function scoreCandidate(
     }
   }
 
+  const typeErrorCount = countTypeErrors(candidateAbs, compilerOptions);
   const linesOfCode = countLinesOfCode(source);
+  const probe = await runProbe(condition, task);
 
   const weights = criteria.scoring.weights;
   const penalties = criteria.scoring.penalties;
@@ -628,64 +529,15 @@ function renderResultsMarkdown(results: EvalResults): string {
   return lines.join("\n");
 }
 
-async function runWithConcurrency<T, R>(
-  items: readonly T[],
-  limit: number,
-  worker: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = Array.from<R>({ length: items.length });
-  let nextIndex = 0;
-
-  async function runWorker(): Promise<void> {
-    while (nextIndex < items.length) {
-      const index = nextIndex;
-      nextIndex += 1;
-      const item = items[index];
-      if (item !== undefined) {
-        results[index] = await worker(item);
-      }
-    }
-  }
-
-  const workerCount = Math.max(1, Math.min(limit, items.length));
-  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-  return results;
-}
-
 async function evaluateAll(criteria: JudgeCriteria, sha256: string): Promise<EvalResults> {
   const compilerOptions = loadCompilerOptions();
-  const countTypeErrors = createTypeErrorCounter(compilerOptions);
-  const typeErrorCounts = new Map<string, number>();
-
-  for (const condition of CONDITIONS) {
-    for (const task of TASKS) {
-      const candidateAbs = path.join(
-        REPO_ROOT,
-        `evals/agent-readiness/candidates/${condition}/${task}.tsx`,
-      );
-      typeErrorCounts.set(`${condition}/${task}`, countTypeErrors(candidateAbs));
-    }
-  }
-
-  const probeConcurrency = Math.max(1, Math.min(CONDITIONS.length, availableParallelism() - 1));
-  const conditionOutcomes = await runWithConcurrency(CONDITIONS, probeConcurrency, (condition) =>
-    runConditionProbes(condition),
-  );
-
   const candidates: CandidateScore[] = [];
-  for (const [condIndex, condition] of CONDITIONS.entries()) {
-    const outcomes = conditionOutcomes[condIndex];
-    for (const task of TASKS) {
-      const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
-      const probe =
-        outcomes?.get(task) ??
-        makeFallbackErrorOutcome(
-          FALLBACK_TEST_COUNTS[task],
-          `Zero probe assertions ran for ${candidateRel}`,
-        );
-      const typeErrorCount = typeErrorCounts.get(`${condition}/${task}`) ?? 1;
-      candidates.push(scoreCandidate(condition, task, criteria, typeErrorCount, probe));
-    }
+
+  for (const task of TASKS) {
+    const taskScores = await Promise.all(
+      CONDITIONS.map((condition) => scoreCandidate(condition, task, criteria, compilerOptions)),
+    );
+    candidates.push(...taskScores);
   }
 
   candidates.sort((left, right) => {
