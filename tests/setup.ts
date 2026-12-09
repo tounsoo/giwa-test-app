@@ -8,9 +8,11 @@ afterEach(() => {
   cleanup();
 });
 
+// Stub reduced motion in jsdom so component exit transitions resolve deterministically without
+// dangling timer warnings; override window.matchMedia locally in any future exit-timing test.
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
   window.matchMedia = (query: string): MediaQueryList => ({
-    matches: query.includes("min-width"),
+    matches: query.includes("min-width") || query.includes("prefers-reduced-motion: reduce"),
     media: query,
     onchange: null,
     addListener: () => {},
@@ -47,17 +49,17 @@ if (typeof Element !== "undefined" && !Element.prototype.checkVisibility) {
 }
 
 if (typeof HTMLDialogElement !== "undefined") {
-  if (typeof document !== "undefined") {
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      const target = event.target;
-      const dialog = target instanceof Element ? target.closest("dialog[open]") : null;
-      if (dialog) {
-        dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-      }
-    });
-  }
   if (!HTMLDialogElement.prototype.showModal) {
+    if (typeof document !== "undefined") {
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        const target = event.target;
+        const dialog = target instanceof Element ? target.closest("dialog[open]") : null;
+        if (dialog) {
+          dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+        }
+      });
+    }
     HTMLDialogElement.prototype.showModal = function showModal() {
       this.setAttribute("open", "");
     };
