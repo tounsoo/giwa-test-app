@@ -10,7 +10,7 @@ afterEach(() => {
 
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
   window.matchMedia = (query: string): MediaQueryList => ({
-    matches: query.includes("min-width"),
+    matches: query.includes("min-width") || query.includes("prefers-reduced-motion: reduce"),
     media: query,
     onchange: null,
     addListener: () => {},

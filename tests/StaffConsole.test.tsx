@@ -27,7 +27,7 @@ function collectSourceFiles(dir: string): string[] {
 }
 
 describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
-  it("supports queue pagination, sorting, table search, and search-only empty state with 0 axe violations", async () => {
+  it("supports initial queue render, pagination, and column sorting with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -51,6 +51,11 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(wordsSortBtn);
     expect(screen.getByText("Sunday Worship — Romans 8")).toBeInTheDocument();
     expect(screen.queryByText("Early Morning Prayer — Isaiah 40")).not.toBeInTheDocument();
+  });
+
+  it("supports table search filtering and search-only empty state", async () => {
+    const user = userEvent.setup();
+    render(<App />);
 
     // Table search and empty search state
     const searchBox = screen.getByRole("searchbox");
@@ -62,6 +67,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText("No matching translation jobs")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reset queue filters" })).not.toBeInTheDocument();
     await user.clear(searchBox);
+    expect(screen.getByText("Early Morning Prayer — Isaiah 40")).toBeInTheDocument();
   });
 
   it("supports FilterBar active chips, individual removal, and Clear all focus handoff with 0 axe violations", async () => {
@@ -142,9 +148,9 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     ).toBeInTheDocument();
   });
 
-  it("supports bulk critical ConfirmDialog Escape and Confirm focus restore, Nav aria-current without hash drift, and sidebar collapse", async () => {
+  it("supports Nav aria-current transitions without hash drift and sidebar collapse", async () => {
     const user = userEvent.setup();
-    const view = render(<App />);
+    render(<App />);
 
     const initialHash = window.location.hash;
     const queueLink = screen.getByRole("link", { name: "Translation Queue" });
@@ -167,6 +173,17 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(onboardingLink).not.toHaveAttribute("aria-current");
     expect(window.location.hash).toBe(initialHash);
 
+    const collapseNavBtn = screen.getByRole("button", { name: "Toggle navigation" });
+    await user.click(collapseNavBtn);
+    expect(collapseNavBtn).toHaveAttribute("aria-expanded", "false");
+    await user.click(collapseNavBtn);
+    expect(collapseNavBtn).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("supports bulk critical ConfirmDialog Escape and Confirm focus restore with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
     const refreshBtn = screen.getByRole("button", { name: "Refresh queue" });
     await user.click(
       screen.getByRole("checkbox", { name: "Select Early Morning Prayer — Isaiah 40" }),
@@ -186,12 +203,6 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(await screen.findByText("1 job(s) moved to archived.")).toBeInTheDocument();
     expect(refreshBtn).toHaveFocus();
-
-    const collapseNavBtn = screen.getByRole("button", { name: "Toggle navigation" });
-    await user.click(collapseNavBtn);
-    expect(collapseNavBtn).toHaveAttribute("aria-expanded", "false");
-    await user.click(collapseNavBtn);
-    expect(collapseNavBtn).toHaveAttribute("aria-expanded", "true");
   });
 
   it("supports Glossary & Settings validation alerts and Reset defaults recovery with 0 axe violations", async () => {
@@ -376,9 +387,9 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.queryByText("주일 오전 자막 중계기가 동기화되었습니다")).not.toBeInTheDocument();
   });
 
-  it("supports FormDialog validation, draft reset on Cancel, job creation, and focus restore with 0 axe violations", async () => {
+  it("supports Korean FormDialog whitespace validation and draft reset on Cancel", async () => {
     const user = userEvent.setup();
-    const view = render(<App />);
+    render(<App />);
 
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     const newJobBtn = screen.getByRole("button", { name: "새 작업" });
@@ -398,6 +409,15 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(newJobBtn).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "English (EN)" }));
+    await user.click(screen.getByRole("button", { name: "New job" }));
+    const enDialog = await screen.findByRole("dialog", { name: "New translation job" });
+    expect(within(enDialog).getByLabelText("Service title")).toHaveValue("");
+  });
+
+  it("supports English FormDialog job creation, toast notification, and focus restore with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
     const enNewJobBtn = screen.getByRole("button", { name: "New job" });
     await user.click(enNewJobBtn);
     const enDialog = await screen.findByRole("dialog", { name: "New translation job" });
@@ -408,6 +428,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog", { name: "New translation job" })).not.toBeInTheDocument();
     });
+    expect(enNewJobBtn).toHaveFocus();
     expect(await screen.findByText('Added "Good Friday — John 19" to queue')).toBeInTheDocument();
     expect(screen.getByText("Good Friday — John 19")).toBeInTheDocument();
     expect((await axe.run(view.container)).violations).toEqual([]);
@@ -567,13 +588,12 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     ).toBeInTheDocument();
   });
 
-  it("supports Settings Select, Switch toggles, Combobox selection/creation/locale sync, and Reset defaults with 0 axe violations", async () => {
+  it("supports Settings Select, Switch toggles, and Reset defaults", async () => {
     const user = userEvent.setup();
-    const view = render(<App />);
+    render(<App />);
 
     await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
 
-    // Select target language & Switch automation toggles
     const targetLangSelect = screen.getByLabelText("Target language");
     expect(targetLangSelect).toHaveValue("ko");
     await user.selectOptions(targetLangSelect, "es");
@@ -589,6 +609,18 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(strictGuardSwitch);
     expect(autoPublishSwitch).not.toBeChecked();
     expect(strictGuardSwitch).toBeChecked();
+
+    await user.click(screen.getByRole("button", { name: "Reset defaults" }));
+    expect(targetLangSelect).toHaveValue("ko");
+    expect(autoPublishSwitch).toBeChecked();
+    expect(strictGuardSwitch).not.toBeChecked();
+  });
+
+  it("supports Settings Combobox locale sync, option selection, custom creation, and Reset defaults with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
 
     // Combobox initial EN label -> syncs to KO -> back to EN
     const reviewerInput = screen.getByLabelText("Lead reviewer");
@@ -610,12 +642,8 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     await user.click(await screen.findByRole("option", { name: 'Create "Grace Cho"' }));
     expect(reviewerInput).toHaveValue("Grace Cho");
 
-    // Reset defaults restores Combobox, Select, and both Switch states cleanly
     await user.click(screen.getByRole("button", { name: "Reset defaults" }));
     expect(reviewerInput).toHaveValue("Minji Park");
-    expect(targetLangSelect).toHaveValue("ko");
-    expect(autoPublishSwitch).toBeChecked();
-    expect(strictGuardSwitch).not.toBeChecked();
   });
 
   it("supports Glossary FileUpload rejections, bilingual ko/en errors, valid upload, and file removal", async () => {
