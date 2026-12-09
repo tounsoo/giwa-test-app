@@ -170,13 +170,17 @@ function createTypeErrorCounter(options: ts.CompilerOptions): TypeErrorCounter {
   const host = ts.createCompilerHost(options);
   const sharedSourceFiles = new Map<string, ts.SourceFile>();
   const originalGetSourceFile = host.getSourceFile.bind(host);
-  const candidateDirPrefix = `${path.resolve(REPO_ROOT, "evals/agent-readiness/candidates")}${path.sep}`;
-  const isCandidateFile = (fileName: string): boolean =>
-    path.resolve(fileName).startsWith(candidateDirPrefix);
+  const canonicalize = (fileName: string): string =>
+    host.getCanonicalFileName(path.resolve(fileName));
+  const candidateDirPrefix = `${canonicalize(path.join(REPO_ROOT, "evals/agent-readiness/candidates"))}${path.sep}`;
+  const isCandidateFile = (canonicalPath: string): boolean =>
+    canonicalPath.startsWith(candidateDirPrefix);
 
   host.getSourceFile = (fileName, languageVersion, onError, shouldCreateNewSourceFile) => {
-    if (!isCandidateFile(fileName)) {
-      const cached = sharedSourceFiles.get(fileName);
+    const canonicalPath = canonicalize(fileName);
+    const candidateFile = isCandidateFile(canonicalPath);
+    if (!candidateFile && !shouldCreateNewSourceFile) {
+      const cached = sharedSourceFiles.get(canonicalPath);
       if (cached) return cached;
     }
     const sourceFile = originalGetSourceFile(
@@ -185,8 +189,8 @@ function createTypeErrorCounter(options: ts.CompilerOptions): TypeErrorCounter {
       onError,
       shouldCreateNewSourceFile,
     );
-    if (!isCandidateFile(fileName) && sourceFile) {
-      sharedSourceFiles.set(fileName, sourceFile);
+    if (!candidateFile && sourceFile) {
+      sharedSourceFiles.set(canonicalPath, sourceFile);
     }
     return sourceFile;
   };
@@ -336,9 +340,10 @@ async function runConditionProbes(
     const configFile = path.join(tempDir, `${condition}.config.mjs`);
     const outputFile = path.join(tempDir, `${condition}.json`);
     const vpBin = path.join(REPO_ROOT, "node_modules/.bin/vp");
-    const includeFiles = presentTasks.map((task) =>
-      path.join(REPO_ROOT, `evals/agent-readiness/probes/${task}.probe.tsx`),
+    const includeFiles = presentTasks.map(
+      (task) => `evals/agent-readiness/probes/${task}.probe.tsx`,
     );
+    const maxWorkers = Math.max(1, Math.min(presentTasks.length, availableParallelism()));
 
     const configSource = [
       'import path from "node:path";',
@@ -352,16 +357,16 @@ async function runConditionProbes(
       "      resolveId(source, importer) {",
       '        if (source !== "@eval-candidate" || !importer) return null;',
       '        const cleanImporter = importer.split("?")[0] ?? importer;',
-      "        const match = /(task-\\d+)\\.probe\\.tsx$/.exec(cleanImporter);",
+      "        const match = /(?:^|[\\\\/])(task-\\d+)\\.probe\\.tsx$/.exec(cleanImporter);",
       "        if (!match?.[1]) return null;",
       '        return path.join(REPO_ROOT, "evals/agent-readiness/candidates", CONDITION, `${match[1]}.tsx`);',
       "      },",
       "    },",
       "  ],",
       "  test: {",
-      "    isolate: false,",
-      "    maxWorkers: 1,",
-      "    fileParallelism: false,",
+      "    isolate: true,",
+      `    maxWorkers: ${maxWorkers},`,
+      `    fileParallelism: ${maxWorkers > 1},`,
       '    environment: "jsdom",',
       `    setupFiles: [${JSON.stringify(path.join(REPO_ROOT, "tests/setup.ts"))}],`,
       `    include: ${JSON.stringify(includeFiles)},`,
@@ -385,7 +390,13 @@ async function runConditionProbes(
       );
     } catch (error: unknown) {
       // Non-zero exit is expected whenever any test assertion inside a probe fails.
-      execErrorDetail = error instanceof Error ? error.message : String(error);
+      if (error instanceof Error) {
+        const execStdout =
+          "stdout" in error && typeof error.stdout === "string" ? error.stdout.trim() : "";
+        execErrorDetail = execStdout ? `${error.message} | ${execStdout}` : error.message;
+      } else {
+        execErrorDetail = String(error);
+      }
     }
 
     if (!existsSync(outputFile)) {
@@ -403,11 +414,29 @@ async function runConditionProbes(
       return outcomes;
     }
 
-    const report = JSON.parse(readFileSync(outputFile, "utf8")) as VitestJsonReport;
+    const parsedReport: unknown = JSON.parse(readFileSync(outputFile, "utf8"));
+    const report: VitestJsonReport | null =
+      typeof parsedReport === "object" && parsedReport !== null && !Array.isArray(parsedReport)
+        ? (parsedReport as VitestJsonReport)
+        : null;
+    if (!report) {
+      for (const task of presentTasks) {
+        const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
+        outcomes.set(
+          task,
+          makeFallbackErrorOutcome(
+            FALLBACK_TEST_COUNTS[task],
+            `Invalid JSON report shape emitted for ${candidateRel}`,
+          ),
+        );
+      }
+      return outcomes;
+    }
+
     const suiteByTask = new Map<TaskId, VitestSuite>();
     for (const suite of report.testResults ?? []) {
       const cleanName = (suite.name ?? "").split("?")[0] ?? suite.name ?? "";
-      const match = /(task-\d+)\.probe\.tsx$/.exec(cleanName);
+      const match = /(?:^|[\\/])(task-\d+)\.probe\.tsx$/.exec(cleanName);
       if (match?.[1] && isTaskId(match[1])) {
         suiteByTask.set(match[1], suite);
       }
@@ -647,30 +676,6 @@ function renderResultsMarkdown(results: EvalResults): string {
   return lines.join("\n");
 }
 
-async function runWithConcurrency<T, R>(
-  items: readonly T[],
-  limit: number,
-  worker: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = Array.from<R>({ length: items.length });
-  let nextIndex = 0;
-
-  async function runWorker(): Promise<void> {
-    while (nextIndex < items.length) {
-      const index = nextIndex;
-      nextIndex += 1;
-      const item = items[index];
-      if (item !== undefined) {
-        results[index] = await worker(item);
-      }
-    }
-  }
-
-  const workerCount = Math.max(1, Math.min(limit, items.length));
-  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-  return results;
-}
-
 async function evaluateAll(criteria: JudgeCriteria, sha256: string): Promise<EvalResults> {
   const compilerOptions = loadCompilerOptions();
   const countTypeErrors = createTypeErrorCounter(compilerOptions);
@@ -686,14 +691,14 @@ async function evaluateAll(criteria: JudgeCriteria, sha256: string): Promise<Eva
     }
   }
 
-  const probeConcurrency = Math.max(1, Math.min(CONDITIONS.length, availableParallelism() - 1));
-  const conditionOutcomes = await runWithConcurrency(CONDITIONS, probeConcurrency, (condition) =>
-    runConditionProbes(condition),
-  );
+  const conditionOutcomes = new Map<ConditionId, ReadonlyMap<TaskId, ProbeOutcome>>();
+  for (const condition of CONDITIONS) {
+    conditionOutcomes.set(condition, await runConditionProbes(condition));
+  }
 
   const candidates: CandidateScore[] = [];
-  for (const [condIndex, condition] of CONDITIONS.entries()) {
-    const outcomes = conditionOutcomes[condIndex];
+  for (const condition of CONDITIONS) {
+    const outcomes = conditionOutcomes.get(condition);
     for (const task of TASKS) {
       const candidateRel = `evals/agent-readiness/candidates/${condition}/${task}.tsx`;
       const probe =
