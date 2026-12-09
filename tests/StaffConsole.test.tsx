@@ -146,6 +146,9 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Translation Queue" }),
     ).toBeInTheDocument();
+    expect(within(table).getAllByText("English").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Korean").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("Spanish").length).toBeGreaterThan(0);
   });
 
   it("supports Nav aria-current transitions without hash drift and sidebar collapse", async () => {
@@ -301,6 +304,11 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
       expect(completedItems[2]).toHaveAttribute("data-status", "done");
     }
     expect(screen.getByText("방송실 온보딩이 완료되었습니다.")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("link", { name: "번역 대기열" }));
+    await user.click(screen.getByRole("link", { name: "온보딩과 상태 보기" }));
+    expect(screen.getByText("방송실 온보딩이 완료되었습니다.")).toBeInTheDocument();
+    expect(screen.queryByRole("listitem", { current: "step" })).not.toBeInTheDocument();
   });
 
   it("supports Runtime States LoadingState and header StatusBadge staging transition in ko with 0 axe violations", async () => {
@@ -610,10 +618,20 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(autoPublishSwitch).not.toBeChecked();
     expect(strictGuardSwitch).toBeChecked();
 
+    await user.click(screen.getByRole("link", { name: "Translation Queue" }));
+    await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
+    expect(screen.getByLabelText("Target language")).toHaveValue("es");
+    expect(screen.getByRole("switch", { name: "Auto-publish reviewed terms" })).not.toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "Require pastoral review before archive" }),
+    ).toBeChecked();
+
     await user.click(screen.getByRole("button", { name: "Reset defaults" }));
-    expect(targetLangSelect).toHaveValue("ko");
-    expect(autoPublishSwitch).toBeChecked();
-    expect(strictGuardSwitch).not.toBeChecked();
+    expect(screen.getByLabelText("Target language")).toHaveValue("ko");
+    expect(screen.getByRole("switch", { name: "Auto-publish reviewed terms" })).toBeChecked();
+    expect(
+      screen.getByRole("switch", { name: "Require pastoral review before archive" }),
+    ).not.toBeChecked();
   });
 
   it("supports Settings Combobox locale sync, option selection, custom creation, and Reset defaults with 0 axe violations", async () => {
@@ -680,7 +698,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     }
   });
 
-  it("supports Accordion FAQ expand/collapse and ko/en heading with 0 axe violations", async () => {
+  it("supports Accordion FAQ expand/collapse in English with 0 axe violations", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
 
@@ -692,7 +710,14 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     expect(screen.getByText(/Approved theological terms publish immediately/)).toBeVisible();
     await user.click(faqSummary);
     expect(faqSummary.closest("details")).not.toHaveAttribute("open");
+    expect((await axe.run(view.container)).violations).toEqual([]);
+  });
 
+  it("supports Accordion FAQ Korean heading localization with 0 axe violations", async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+
+    await user.click(screen.getByRole("link", { name: "Glossary & Settings" }));
     await user.click(screen.getByRole("button", { name: "한국어 (KO)" }));
     expect(
       screen.getByRole("heading", { level: 2, name: "송출 및 검수 운영 정책" }),
@@ -792,6 +817,7 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
     if (isRecord(adoptParsed) && isRecord(adoptParsed["totals"])) {
       expect(adoptParsed["totals"]["adoptionPercent"]).toBe(100);
       expect(adoptParsed["totals"]["totalLintIssues"]).toBe(0);
+      expect(adoptParsed["totals"]["giwaUsages"]).toBe(72);
     }
     if (isRecord(adoptParsed) && isRecord(adoptParsed["giwaComponentsDetected"])) {
       expect(Object.keys(adoptParsed["giwaComponentsDetected"]).length).toBe(34);

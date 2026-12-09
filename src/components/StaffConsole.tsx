@@ -176,29 +176,54 @@ const NewJobFormDialog = memo(function NewJobFormDialog({
   );
 });
 
+interface SettingsDraft {
+  termPhrase: string;
+  targetLang: string;
+  assignedReviewer: string | null;
+  customReviewers: readonly ComboboxOption[];
+  readonly createdReviewerLabels: Map<string, string>;
+  glossaryFiles: readonly FileUploadEntry[];
+  nextUploadId: number;
+  autoPublish: boolean;
+  strictGuard: boolean;
+  settingsSubmitted: boolean;
+}
+
+interface OnboardingDraft {
+  stepIndex: number;
+  onboardingDone: boolean;
+}
+
 interface SettingsFormCardProps {
   readonly locale: GiwaLocale;
   readonly copy: ConsoleLocaleStrings;
+  readonly draftRef: RefObject<SettingsDraft>;
   readonly onSaved: (message: string) => void;
 }
 
 const SettingsFormCard = memo(function SettingsFormCard({
   locale,
   copy,
+  draftRef,
   onSaved,
 }: SettingsFormCardProps) {
-  const [termPhrase, setTermPhrase] = useState("Sanctification");
-  const [targetLang, setTargetLang] = useState("ko");
-  const [assignedReviewer, setAssignedReviewer] = useState<string | null>("minji");
-  const [customReviewers, setCustomReviewers] = useState<readonly ComboboxOption[]>([]);
-  const createdReviewerLabelsRef = useRef(new Map<string, string>());
-  const [reviewerInput, setReviewerInput] = useState<string>(() =>
-    findOptionLabel("minji", CONSOLE_COPY[locale].reviewerOptions),
-  );
+  const [termPhrase, setTermPhrase] = useState(() => draftRef.current.termPhrase);
+  const [targetLang, setTargetLang] = useState(() => draftRef.current.targetLang);
+  const [assignedReviewer, setAssignedReviewer] = useState(() => draftRef.current.assignedReviewer);
+  const [customReviewers, setCustomReviewers] = useState(() => draftRef.current.customReviewers);
+  const [reviewerInput, setReviewerInput] = useState<string>(() => {
+    const draft = draftRef.current;
+    return findOptionLabel(draft.assignedReviewer, [
+      ...CONSOLE_COPY[locale].reviewerOptions,
+      ...draft.customReviewers,
+    ]);
+  });
   const [syncedLocale, setSyncedLocale] = useState<GiwaLocale>(locale);
-  const [autoPublish, setAutoPublish] = useState(true);
-  const [strictGuard, setStrictGuard] = useState(false);
-  const [settingsSubmitted, setSettingsSubmitted] = useState(false);
+  const [autoPublish, setAutoPublish] = useState(() => draftRef.current.autoPublish);
+  const [strictGuard, setStrictGuard] = useState(() => draftRef.current.strictGuard);
+  const [settingsSubmitted, setSettingsSubmitted] = useState(
+    () => draftRef.current.settingsSubmitted,
+  );
 
   if (syncedLocale !== locale) {
     setSyncedLocale(locale);
@@ -219,12 +244,20 @@ const SettingsFormCard = memo(function SettingsFormCard({
 
   function handleSaveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    draftRef.current.settingsSubmitted = true;
     setSettingsSubmitted(true);
     if (termPhrase.trim().length === 0) return;
     onSaved(copy.savedToast);
   }
 
   function handleResetSettings() {
+    const draft = draftRef.current;
+    draft.termPhrase = "Sanctification";
+    draft.targetLang = "ko";
+    draft.assignedReviewer = "minji";
+    draft.autoPublish = true;
+    draft.strictGuard = false;
+    draft.settingsSubmitted = false;
     setTermPhrase("Sanctification");
     setTargetLang("ko");
     setAssignedReviewer("minji");
@@ -243,13 +276,22 @@ const SettingsFormCard = memo(function SettingsFormCard({
 
         <FormSection legend={copy.termLegend} description={copy.termLegendDesc}>
           <FormField label={copy.termLabel} error={termError} id="console-term-phrase">
-            <TextInput value={termPhrase} onValueChange={setTermPhrase} />
+            <TextInput
+              value={termPhrase}
+              onValueChange={(next) => {
+                draftRef.current.termPhrase = next;
+                setTermPhrase(next);
+              }}
+            />
           </FormField>
 
           <FormField label={copy.targetLangLabel} id="console-target-lang">
             <Select
               value={targetLang}
-              onValueChange={setTargetLang}
+              onValueChange={(next) => {
+                draftRef.current.targetLang = next;
+                setTargetLang(next);
+              }}
               options={[
                 { value: "ko", label: "Korean (한국어)" },
                 { value: "en", label: "English" },
@@ -265,10 +307,11 @@ const SettingsFormCard = memo(function SettingsFormCard({
             inputValue={reviewerInput}
             onInputValueChange={setReviewerInput}
             onValueChange={(nextValue) => {
+              draftRef.current.assignedReviewer = nextValue;
               setAssignedReviewer(nextValue);
               const resolvedLabel = nextValue
                 ? (reviewerOptions.find((opt) => opt.value === nextValue)?.label ??
-                  createdReviewerLabelsRef.current.get(nextValue) ??
+                  draftRef.current.createdReviewerLabels.get(nextValue) ??
                   nextValue)
                 : "";
               setReviewerInput(resolvedLabel);
@@ -277,12 +320,15 @@ const SettingsFormCard = memo(function SettingsFormCard({
             onCreate={(name) => {
               const cleanName = name.trim();
               const createdId = `custom-${cleanName.toLowerCase().replace(/\s+/g, "-")}`;
-              createdReviewerLabelsRef.current.set(createdId, cleanName);
-              setCustomReviewers((prev) =>
-                prev.some((entry) => entry.value === createdId)
-                  ? prev
-                  : [...prev, { value: createdId, label: cleanName }],
-              );
+              draftRef.current.createdReviewerLabels.set(createdId, cleanName);
+              if (!draftRef.current.customReviewers.some((entry) => entry.value === createdId)) {
+                const nextCustom = [
+                  ...draftRef.current.customReviewers,
+                  { value: createdId, label: cleanName },
+                ];
+                draftRef.current.customReviewers = nextCustom;
+                setCustomReviewers(nextCustom);
+              }
               setReviewerInput(cleanName);
               return createdId;
             }}
@@ -291,10 +337,22 @@ const SettingsFormCard = memo(function SettingsFormCard({
 
         <FormSection legend={copy.automationLegend} description={copy.automationDesc}>
           <Stack gap="condensed">
-            <Switch checked={autoPublish} onCheckedChange={setAutoPublish}>
+            <Switch
+              checked={autoPublish}
+              onCheckedChange={(next) => {
+                draftRef.current.autoPublish = next;
+                setAutoPublish(next);
+              }}
+            >
               {copy.autoPublishLabel}
             </Switch>
-            <Switch checked={strictGuard} onCheckedChange={setStrictGuard}>
+            <Switch
+              checked={strictGuard}
+              onCheckedChange={(next) => {
+                draftRef.current.strictGuard = next;
+                setStrictGuard(next);
+              }}
+            >
               {copy.strictGuardLabel}
             </Switch>
           </Stack>
@@ -317,16 +375,17 @@ const SettingsFormCard = memo(function SettingsFormCard({
 interface SettingsWorkspaceProps {
   readonly locale: GiwaLocale;
   readonly copy: ConsoleLocaleStrings;
+  readonly draftRef: RefObject<SettingsDraft>;
   readonly staffToaster: GiwaToaster;
 }
 
 const SettingsWorkspace = memo(function SettingsWorkspace({
   locale,
   copy,
+  draftRef,
   staffToaster,
 }: SettingsWorkspaceProps) {
-  const [glossaryFiles, setGlossaryFiles] = useState<readonly FileUploadEntry[]>([]);
-  const nextUploadIdRef = useRef(1);
+  const [glossaryFiles, setGlossaryFiles] = useState(() => draftRef.current.glossaryFiles);
   const [purgeOpen, setPurgeOpen] = useState(false);
   const purgeButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -345,7 +404,7 @@ const SettingsWorkspace = memo(function SettingsWorkspace({
         description={copy.settingsHeaderDesc}
       />
 
-      <SettingsFormCard locale={locale} copy={copy} onSaved={handleSaved} />
+      <SettingsFormCard locale={locale} copy={copy} draftRef={draftRef} onSaved={handleSaved} />
 
       <Card>
         <FileUpload
@@ -356,17 +415,21 @@ const SettingsWorkspace = memo(function SettingsWorkspace({
           maxSize={4096}
           files={glossaryFiles}
           onFilesAdded={(accepted) => {
-            setGlossaryFiles((prev) => [
-              ...prev,
+            const nextFiles = [
+              ...draftRef.current.glossaryFiles,
               ...accepted.map((file) => {
-                const id = `upload-${String(nextUploadIdRef.current)}`;
-                nextUploadIdRef.current += 1;
+                const id = `upload-${String(draftRef.current.nextUploadId)}`;
+                draftRef.current.nextUploadId += 1;
                 return { id, file, status: "ready" as const };
               }),
-            ]);
+            ];
+            draftRef.current.glossaryFiles = nextFiles;
+            setGlossaryFiles(nextFiles);
           }}
           onRemove={(id) => {
-            setGlossaryFiles((prev) => prev.filter((item) => item.id !== id));
+            const nextFiles = draftRef.current.glossaryFiles.filter((item) => item.id !== id);
+            draftRef.current.glossaryFiles = nextFiles;
+            setGlossaryFiles(nextFiles);
           }}
         />
       </Card>
@@ -403,6 +466,7 @@ const SettingsWorkspace = memo(function SettingsWorkspace({
 
 interface OnboardingWorkspaceProps {
   readonly copy: ConsoleLocaleStrings;
+  readonly draftRef: RefObject<OnboardingDraft>;
   readonly runtimeMode: RuntimeStateMode;
   readonly onRuntimeModeChange: (mode: RuntimeStateMode) => void;
   readonly staffToaster: GiwaToaster;
@@ -410,12 +474,13 @@ interface OnboardingWorkspaceProps {
 
 const OnboardingWorkspace = memo(function OnboardingWorkspace({
   copy,
+  draftRef,
   runtimeMode,
   onRuntimeModeChange,
   staffToaster,
 }: OnboardingWorkspaceProps) {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [onboardingDone, setOnboardingDone] = useState(false);
+  const [stepIndex, setStepIndex] = useState(() => draftRef.current.stepIndex);
+  const [onboardingDone, setOnboardingDone] = useState(() => draftRef.current.onboardingDone);
   const [tipOpen, setTipOpen] = useState(false);
   const tipButtonRef = useRef<HTMLButtonElement | null>(null);
 
@@ -450,9 +515,12 @@ const OnboardingWorkspace = memo(function OnboardingWorkspace({
           <Button
             variant="primary"
             onClick={() => {
-              if (stepIndex < copy.steps.length - 1) {
-                setStepIndex((prev) => prev + 1);
+              if (draftRef.current.stepIndex < copy.steps.length - 1) {
+                const nextStep = draftRef.current.stepIndex + 1;
+                draftRef.current.stepIndex = nextStep;
+                setStepIndex(nextStep);
               } else {
+                draftRef.current.onboardingDone = true;
                 setOnboardingDone(true);
               }
             }}
@@ -547,6 +615,23 @@ export function StaffConsole({
   const [appearance, setAppearance] = useState<Appearance>(initialAppearance);
   const [section, setSection] = useState<ConsoleSection>("queue");
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const settingsDraftRef = useRef<SettingsDraft>({
+    termPhrase: "Sanctification",
+    targetLang: "ko",
+    assignedReviewer: "minji",
+    customReviewers: [],
+    createdReviewerLabels: new Map(),
+    glossaryFiles: [],
+    nextUploadId: 1,
+    autoPublish: true,
+    strictGuard: false,
+    settingsSubmitted: false,
+  });
+  const onboardingDraftRef = useRef<OnboardingDraft>({
+    stepIndex: 0,
+    onboardingDone: false,
+  });
 
   const t = CONSOLE_COPY[locale];
 
@@ -996,12 +1081,18 @@ export function StaffConsole({
           ) : null}
 
           {section === "settings" ? (
-            <SettingsWorkspace locale={locale} copy={t} staffToaster={staffToaster} />
+            <SettingsWorkspace
+              locale={locale}
+              copy={t}
+              draftRef={settingsDraftRef}
+              staffToaster={staffToaster}
+            />
           ) : null}
 
           {section === "onboarding" ? (
             <OnboardingWorkspace
               copy={t}
+              draftRef={onboardingDraftRef}
               runtimeMode={runtimeMode}
               onRuntimeModeChange={setRuntimeMode}
               staffToaster={staffToaster}
