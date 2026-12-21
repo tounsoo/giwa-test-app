@@ -532,7 +532,7 @@ packages:
       '@testing-library/dom': '>=7.21.4'
 
   '@tounsoo/giwa@file:vendor/tounsoo-giwa-0.0.1.tgz':
-    resolution: {integrity: sha512-iPO0DyPB+HFdyrC2aAQAQwNkk2QdwECXf8JLcrP8/oUrmLZzHyTx2ta7RFwdOUqOwtgK4Ij3RQ56kAfegEEIWw==, tarball: file:vendor/tounsoo-giwa-0.0.1.tgz}
+    resolution: {integrity: sha512-RzZ6SxkSR23mi+uyzMFmjgoojuC9v9XNxjPuudSXEAdmxzQxOSQQopahhI/eEvInKwHnueNhlblXpoDsVkofVg==, tarball: file:vendor/tounsoo-giwa-0.0.1.tgz}
     version: 0.0.1
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     hasBin: true

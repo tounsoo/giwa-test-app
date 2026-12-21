@@ -823,4 +823,34 @@ describe("Staff Console outside-consumer app on packed @tounsoo/giwa", () => {
       expect(Object.keys(adoptParsed["giwaComponentsDetected"]).length).toBe(34);
     }
   });
+
+  it("adopts Phase 1–2 visual taste, tactile motion defaults, and 10 lint rules with zero consumer overrides", () => {
+    const view = render(<App />);
+    expect(view.container.querySelector('[data-motion="standard"]')).toBeTruthy();
+
+    const installedStyles = readFileSync(
+      resolve(ROOT, "node_modules/@tounsoo/giwa/dist/styles.css"),
+      "utf8",
+    );
+    expect(installedStyles).toContain("--giwa-radius-lg");
+    expect(installedStyles).toContain("--giwa-shadow-raised");
+    expect(installedStyles).toContain("--giwa-surface-chrome");
+    expect(installedStyles).toContain("--giwa-motion-easing-exit");
+    expect(installedStyles).toContain("--giwa-motion-press-scale");
+    expect(installedStyles).toContain("--_todae-dialog-motion-easing-enter: linear(");
+    expect(installedStyles).toContain("@supports not (transition-timing-function: linear(0, 1))");
+    expect(installedStyles).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(installedStyles).toContain("--todae-dialog-motion-duration-enter: 0ms");
+
+    const manifestRaw: unknown = JSON.parse(
+      readFileSync(resolve(ROOT, "node_modules/@tounsoo/giwa/manifest.json"), "utf8"),
+    );
+    expect(isRecord(manifestRaw) && Array.isArray(manifestRaw["rules"])).toBe(true);
+    if (isRecord(manifestRaw) && Array.isArray(manifestRaw["rules"])) {
+      const ruleIds = manifestRaw["rules"].map((r) => (isRecord(r) ? r["id"] : ""));
+      expect(ruleIds).toHaveLength(10);
+      expect(ruleIds).toContain("giwa/no-transition-all");
+      expect(ruleIds).toContain("giwa/no-ease-in");
+    }
+  });
 });
