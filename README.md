@@ -1,6 +1,6 @@
 # giwa-test-app — Staff Console & Agent-Readiness Eval
 
-An outside-consumer React application consuming standalone [`@tounsoo/giwa`](https://github.com/tounsoo/giwa) from its packed tarball (matching npm distribution) with `@tounsoo/giwa/styles.css` and zero runtime `@tounsoo/todae` dependency (`@tounsoo/todae@0.13.0` remains in `devDependencies` strictly to keep the frozen `cond-a` raw-Todae eval benchmark runnable).
+An outside-consumer React application consuming standalone [`@tounsoo/giwa`](https://github.com/tounsoo/giwa) from its packed tarball (matching npm distribution) with `@tounsoo/giwa/styles.css` and zero runtime `@tounsoo/todae` dependency (`@tounsoo/todae@0.13.1` remains in `devDependencies` strictly to keep the frozen `cond-a` raw-Todae eval benchmark runnable).
 
 ## Commands
 

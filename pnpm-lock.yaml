@@ -28,8 +28,8 @@ importers:
         specifier: ^14.6.14
         version: 14.6.14(@testing-library/dom@10.4.2)
       '@tounsoo/todae':
-        specifier: 0.13.0
-        version: 0.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+        specifier: 0.13.1
+        version: 0.13.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       '@types/node':
         specifier: ^22.13.10
         version: 22.20.7
@@ -532,7 +532,7 @@ packages:
       '@testing-library/dom': '>=7.21.4'
 
   '@tounsoo/giwa@file:vendor/tounsoo-giwa-0.0.1.tgz':
-    resolution: {integrity: sha512-/Odaa2B7T9AoC1/coKAjhQx/BJeSoyLUpsyHOKZzx8TzqQcTsbu2MovGBp/9W45ts1IBawrXO6yZzVRz5SVeYA==, tarball: file:vendor/tounsoo-giwa-0.0.1.tgz}
+    resolution: {integrity: sha512-kEE4RqcH45SLwfGAvCIWYH3J1kykb215X1vodfysI2TLYyyKpWxkL2toHeFq7pD9/frOI2+GpI8BxMHNaaf9lg==, tarball: file:vendor/tounsoo-giwa-0.0.1.tgz}
     version: 0.0.1
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     hasBin: true
@@ -550,8 +550,8 @@ packages:
       vite-plus:
         optional: true
 
-  '@tounsoo/todae@0.13.0':
-    resolution: {integrity: sha512-/3uKCObILwAZqlR1nz+BmPCHaKgkMfL1x6fVbDrZ3NtE/uuUf3QFJXLDIXChpq8Lu8xxsza3821vtKpcg+YWIQ==}
+  '@tounsoo/todae@0.13.1':
+    resolution: {integrity: sha512-g1lgENfvhSHMZrXZKx7kHP5tyZvUuXERRLuEG9x6aHNGJeOGB1Y2nblOr1A0KycE8PWCmGt2N6RaOmjXSsnb8g==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -1627,7 +1627,7 @@ snapshots:
 
   '@tounsoo/giwa@file:vendor/tounsoo-giwa-0.0.1.tgz(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(vite-plus@1.9.0(@types/node@22.20.7)(@vitest/ui@5.1.2)(jsdom@26.1.0)(typescript@6.0.3))':
     dependencies:
-      '@tounsoo/todae': 0.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
+      '@tounsoo/todae': 0.13.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
       oxc-parser: 0.162.0
       postcss: 8.5.34
       react: 19.3.1
@@ -1637,7 +1637,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@tounsoo/todae@0.13.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)':
+  '@tounsoo/todae@0.13.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)':
     dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
